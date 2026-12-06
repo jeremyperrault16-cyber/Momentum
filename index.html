@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" id="metaThemeColor" content="#090d16" />
   <title>Momentum</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #090d16;
-      --bg-soft: #101726;
+      --bg: #080c15;
+      --bg-soft: #101829;
+      --glass: rgba(16, 24, 41, 0.78);
       --surface: rgba(255, 255, 255, 0.055);
-      --surface-strong: rgba(255, 255, 255, 0.10);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --surface-strong: rgba(255, 255, 255, 0.115);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -19,13 +21,20 @@
       --warm: #fbbf24;
       --rose: #fb7185;
       --purple: #a78bfa;
-      --border: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-soft: rgba(255, 255, 255, 0.06);
       --track: rgba(255, 255, 255, 0.09);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      --ring-glow: rgba(52, 211, 153, 0.24);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     [data-theme="light"] {
-      --bg: #f6f8fc;
+      --bg: #f4f7fc;
       --bg-soft: #ffffff;
-      --surface: rgba(15, 23, 42, 0.05);
+      --glass: rgba(255, 255, 255, 0.84);
+      --surface: rgba(15, 23, 42, 0.045);
+      --surface-hover: rgba(15, 23, 42, 0.075);
       --surface-strong: rgba(15, 23, 42, 0.09);
       --text: #0f172a;
       --muted: #64748b;
@@ -35,199 +44,739 @@
       --rose: #e11d48;
       --purple: #7c3aed;
       --border: rgba(15, 23, 42, 0.09);
+      --border-soft: rgba(15, 23, 42, 0.06);
       --track: rgba(15, 23, 42, 0.09);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --ring-glow: rgba(5, 150, 105, 0.18);
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 15% 0%, rgba(52, 211, 153, 0.11), transparent 45%),
-        radial-gradient(circle at 90% 18%, rgba(56, 189, 248, 0.10), transparent 45%),
-        var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px 16px 96px;
+      padding: 16px 16px 104px;
+      overflow-x: hidden;
+      transition: background-color 0.35s var(--ease-out), color 0.35s var(--ease-out);
+      position: relative;
     }
-    .wrap { max-width: 480px; margin: 0 auto; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .brand h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
-    .brand span { font-size: 12px; color: var(--muted); }
+
+    /* Ambient floating background glows */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.45;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 280px; height: 280px;
+      top: -90px; left: -60px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.28), transparent 70%);
+      animation: orbDrift1 14s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 260px; height: 260px;
+      top: 60px; right: -80px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.24), transparent 70%);
+      animation: orbDrift2 16s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 240px; height: 240px;
+      bottom: 80px; left: 20%;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.14), transparent 70%);
+      animation: orbDrift1 18s ease-in-out infinite alternate-reverse;
+    }
+    [data-theme="light"] .ambient-orb { opacity: 0.38; }
+
+    @keyframes orbDrift1 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(26px, 18px) scale(1.08); }
+    }
+    @keyframes orbDrift2 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-22px, 24px) scale(1.06); }
+    }
+
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+      animation: fadeDown 0.45s var(--ease-out) both;
+    }
+    .brand h1 {
+      margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text) 35%, var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand span { font-size: 12px; color: var(--muted); font-weight: 500; }
     .top-actions { display: flex; gap: 8px; }
     .icon-btn {
-      border: 0; background: var(--surface); color: var(--text);
-      width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text);
+      width: 40px; height: 40px; border-radius: 50%;
+      font-size: 16px; cursor: pointer;
+      display: grid; place-items: center;
+      position: relative; overflow: hidden;
+      transition: transform 0.25s var(--ease-spring), background 0.25s ease, border-color 0.25s ease;
     }
-    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:hover { background: var(--surface-hover); }
+    .icon-btn:active { transform: scale(0.88); }
+    .icon-btn.spin-once { animation: iconSpin 0.45s var(--ease-out); }
+    @keyframes iconSpin {
+      0% { transform: rotate(0deg) scale(0.92); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
 
+    /* Hero Section */
     .hero {
       display: flex; flex-direction: column; align-items: center;
-      padding: 10px 0 18px; border-bottom: 1px solid var(--border);
+      padding: 8px 0 20px; border-bottom: 1px solid var(--border);
+      animation: fadeUp 0.55s var(--ease-out) both;
     }
-    .ring-wrap { position: relative; width: 174px; height: 174px; display: grid; place-items: center; }
-    .ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-wrap {
+      position: relative; width: 184px; height: 184px;
+      display: grid; place-items: center;
+      transition: transform 0.35s var(--ease-spring);
+    }
+    .ring-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--ring-glow) 0%, transparent 72%);
+      opacity: 0.7;
+      transition: transform 0.45s var(--ease-out), opacity 0.45s var(--ease-out);
+      pointer-events: none;
+    }
+    .ring-wrap.pulse {
+      animation: heroPulse 0.52s var(--ease-spring);
+    }
+    .ring-wrap.pulse::before {
+      transform: scale(1.25);
+      opacity: 1;
+    }
+    .ring-wrap.level-boom {
+      animation: heroLevelUp 0.75s var(--ease-spring);
+    }
+    @keyframes heroPulse {
+      0% { transform: scale(1); }
+      38% { transform: scale(1.045); }
+      100% { transform: scale(1); }
+    }
+    @keyframes heroLevelUp {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.1); }
+      60% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+
+    .ring-svg {
+      width: 100%; height: 100%;
+      transform: rotate(-90deg);
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.16));
+      overflow: visible;
+    }
     .ring-bg { fill: none; stroke: var(--track); stroke-width: 11; }
-    .ring-progress { fill: none; stroke: url(#gradHero); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
-    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .ring-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-2); font-weight: 800; }
-    .ring-num { font-size: 44px; font-weight: 800; line-height: 1.05; }
-    .ring-xp { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .ring-life { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 2px; }
+    .ring-progress {
+      fill: none; stroke: url(#gradHero); stroke-width: 11.5; stroke-linecap: round;
+      transition: stroke-dashoffset 0.78s var(--ease-out);
+    }
+    .ring-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ring-tag {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--accent-2); font-weight: 800;
+    }
+    .ring-num {
+      font-size: 46px; font-weight: 800; line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.35s var(--ease-spring);
+    }
+    .ring-num.pop { animation: numPop 0.42s var(--ease-spring); }
+    .ring-xp { font-size: 12px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ring-life { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 14px; text-align: center; }
-    .hero-stat strong { display: block; font-size: 15px; font-weight: 800; }
-    .hero-stat span { font-size: 11px; color: var(--muted); }
-    .hero-quote { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 8px 0; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      width: 100%; margin-top: 14px; text-align: center;
+    }
+    .hero-stat {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 9px 6px;
+      transition: transform 0.28s var(--ease-spring), background 0.25s ease, border-color 0.25s ease;
+    }
+    .hero-stat.bump { animation: statBump 0.42s var(--ease-spring); }
+    .hero-stat strong {
+      display: block; font-size: 15px; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-stat span { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .hero-quote {
+      font-size: 12px; color: var(--muted); text-align: center;
+      margin: 12px 8px 0; line-height: 1.4;
+    }
 
+    @keyframes statBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.06); border-color: rgba(52, 211, 153, 0.4); }
+      100% { transform: scale(1); }
+    }
+    @keyframes numPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    /* Toast */
     .toast {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      position: fixed; top: 14px; left: 50%;
+      transform: translateX(-50%) translateY(-90px) scale(0.9);
+      opacity: 0;
       background: linear-gradient(135deg, var(--accent-2), var(--accent));
       color: #05111f; font-weight: 800; font-size: 13px;
-      padding: 10px 18px; border-radius: 999px; z-index: 100;
-      transition: transform 0.25s ease; pointer-events: none; white-space: nowrap;
+      padding: 10px 18px; border-radius: 999px; z-index: 120;
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.28);
+      transition: transform 0.38s var(--ease-spring), opacity 0.26s ease;
+      pointer-events: none; white-space: nowrap;
+      max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
     }
-    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.show {
+      transform: translateX(-50%) translateY(0) scale(1);
+      opacity: 1;
+    }
 
-    .section { padding: 16px 2px; border-bottom: 1px solid var(--border); }
+    /* Floating +XP pops & Confetti canvas */
+    .xp-float {
+      position: fixed;
+      pointer-events: none;
+      z-index: 130;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--accent-2);
+      text-shadow: 0 2px 12px rgba(52, 211, 153, 0.45);
+      transform: translate(-50%, -50%);
+      animation: floatUpXp 0.92s var(--ease-out) forwards;
+      white-space: nowrap;
+    }
+    .xp-float.warm { color: var(--warm); text-shadow: 0 2px 12px rgba(251, 191, 36, 0.45); }
+    .xp-float.cyan { color: var(--accent); text-shadow: 0 2px 12px rgba(56, 189, 248, 0.45); }
+    .xp-float.purple { color: var(--purple); text-shadow: 0 2px 12px rgba(167, 139, 250, 0.45); }
+    @keyframes floatUpXp {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -185%) scale(0.95); }
+    }
+
+    .spark-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 125;
+      width: 7px; height: 7px;
+      border-radius: 999px;
+      will-change: transform, opacity;
+      animation: sparkFly 0.85s var(--ease-out) forwards;
+    }
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+      75% { opacity: 0.9; }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.25) rotate(var(--rot)); }
+    }
+
+    /* Tap ripple */
+    .ripple-ink {
+      position: absolute;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.2;
+      transform: scale(0);
+      pointer-events: none;
+      animation: rippleOut 0.52s var(--ease-out) forwards;
+    }
+    @keyframes rippleOut {
+      to { transform: scale(2.8); opacity: 0; }
+    }
+
+    /* Views & Sections */
+    .view-pane {
+      animation: viewIn 0.34s var(--ease-out) both;
+    }
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section {
+      padding: 18px 2px;
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.3s ease;
+    }
     .section:last-of-type { border-bottom: 0; }
-    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
-    .sec-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .sec-sub { font-size: 12px; color: var(--muted); }
-    .dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
-    .lvl-badge { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface); padding: 2px 9px; border-radius: 999px; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; gap: 8px; }
+    .sec-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: -0.1px; }
+    .sec-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .lvl-badge {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border-soft);
+      padding: 2px 9px; border-radius: 999px;
+      transition: transform 0.25s var(--ease-spring);
+    }
 
-    .quick-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    /* Pills & Buttons */
+    .quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
     .pill-btn {
-      border: 0; border-radius: 999px; padding: 9px 13px;
+      border: 1px solid var(--border-soft);
+      border-radius: 999px; padding: 9.5px 13.5px;
       font-size: 12.5px; font-weight: 700; color: var(--text);
       background: var(--surface); cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: transform 0.24s var(--ease-spring), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
+    .pill-btn:hover { background: var(--surface-hover); transform: translateY(-1px); }
     .pill-btn:active { transform: scale(0.93); }
-    .pill-emerald { background: rgba(52, 211, 153, 0.17); color: var(--accent-2); }
-    .pill-cyan { background: rgba(56, 189, 248, 0.17); color: var(--accent); }
-    .pill-amber { background: rgba(251, 191, 36, 0.18); color: var(--warm); }
-    .pill-violet { background: rgba(167, 139, 250, 0.17); color: var(--purple); }
+    .pill-emerald { background: rgba(52, 211, 153, 0.15); border-color: rgba(52, 211, 153, 0.24); color: var(--accent-2); }
+    .pill-emerald:hover { background: rgba(52, 211, 153, 0.22); box-shadow: 0 4px 16px rgba(52, 211, 153, 0.14); }
+    .pill-cyan { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.24); color: var(--accent); }
+    .pill-cyan:hover { background: rgba(56, 189, 248, 0.22); box-shadow: 0 4px 16px rgba(56, 189, 248, 0.14); }
+    .pill-amber { background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.26); color: var(--warm); }
+    .pill-amber:hover { background: rgba(251, 191, 36, 0.22); box-shadow: 0 4px 16px rgba(251, 191, 36, 0.14); }
+    .pill-violet { background: rgba(167, 139, 250, 0.15); border-color: rgba(167, 139, 250, 0.25); color: var(--purple); }
+    .pill-violet:hover { background: rgba(167, 139, 250, 0.22); box-shadow: 0 4px 16px rgba(167, 139, 250, 0.14); }
     [data-theme="light"] .pill-amber { color: #b45309; }
 
+    /* Energy Rings & Bars */
     .pies-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .pie-card {
-      background: var(--surface); border-radius: 24px; padding: 14px 10px;
-      display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 24px; padding: 15px 10px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.26s var(--ease-spring), background 0.22s ease, border-color 0.22s ease;
     }
-    .pie-svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-    .pie-title { font-size: 13px; font-weight: 700; margin-top: 6px; }
-    .pie-nums { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pie-card:hover { background: var(--surface-hover); transform: translateY(-2px); }
+    .pie-card:active { transform: scale(0.96); }
+    .pie-svg { width: 86px; height: 86px; transform: rotate(-90deg); overflow: visible; }
+    .pie-arc { transition: stroke-dashoffset 0.72s var(--ease-out); }
+    .pie-title { font-size: 13px; font-weight: 700; margin-top: 7px; font-variant-numeric: tabular-nums; }
+    .pie-nums { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .bar-card { margin-top: 10px; background: var(--surface); padding: 12px 14px; border-radius: 20px; cursor: pointer; }
-    .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 7px; gap: 8px; }
-    .bar-track { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    .bar-card {
+      margin-top: 10px; background: var(--surface);
+      border: 1px solid var(--border-soft);
+      padding: 13px 15px; border-radius: 20px; cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: transform 0.25s var(--ease-spring), background 0.22s ease;
+    }
+    .bar-card:hover { background: var(--surface-hover); transform: translateY(-1px); }
+    .bar-card:active { transform: scale(0.98); }
+    .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 8px; gap: 8px; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 9px; border-radius: 999px; background: var(--track); overflow: hidden; position: relative; }
+    .bar-fill {
+      height: 100%; border-radius: 999px; position: relative; overflow: hidden;
+      transition: width 0.65s var(--ease-out), background 0.4s ease;
+    }
+    .bar-fill::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: translateX(-100%);
+      animation: barShimmer 3.2s ease-in-out infinite;
+    }
+    @keyframes barShimmer {
+      0%, 65% { transform: translateX(-100%); }
+      100% { transform: translateX(120%); }
+    }
 
-    .spend-trigger { cursor: pointer; border-radius: 20px; padding: 8px 10px; margin: -4px -8px 4px; }
-    .spend-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
-    .spend-graph-panel { margin-top: 10px; padding: 12px; border-radius: 20px; background: var(--surface); }
-    .spend-chart-svg { width: 100%; height: 140px; display: block; }
+    /* Smooth Collapsible Drawers */
+    .collapse-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition:
+        grid-template-rows 0.38s var(--ease-out),
+        opacity 0.28s ease,
+        transform 0.36s var(--ease-out),
+        margin-top 0.36s var(--ease-out);
+      margin-top: 0;
+      pointer-events: none;
+    }
+    .collapse-wrap.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      margin-top: 12px;
+      pointer-events: auto;
+    }
+    .collapse-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
 
-    .flow-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); padding: 5px; border-radius: 24px; }
+    .spend-trigger {
+      cursor: pointer; border-radius: 20px; padding: 10px 12px; margin: -4px -10px 4px;
+      position: relative; overflow: hidden;
+      transition: background 0.24s ease, transform 0.22s var(--ease-spring);
+    }
+    .spend-trigger:hover { background: var(--surface); }
+    .spend-trigger:active { transform: scale(0.985); }
+    .chev {
+      display: inline-block;
+      transition: transform 0.34s var(--ease-out);
+    }
+    .spend-trigger.expanded .chev { transform: rotate(180deg); }
+    .spend-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+    .spend-graph-panel {
+      padding: 13px; border-radius: 20px;
+      background: var(--surface); border: 1px solid var(--border-soft);
+    }
+    .spend-chart-svg { width: 100%; height: 140px; display: block; overflow: visible; }
+
+    /* Check-in Flow Tabs */
+    .flow-tabs {
+      position: relative;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: var(--surface); border: 1px solid var(--border-soft);
+      padding: 5px; border-radius: 24px;
+    }
     .flow-tab {
       border: 0; background: transparent; color: var(--muted);
-      padding: 9px 4px; border-radius: 18px; font-size: 11px; font-weight: 700;
+      padding: 10px 4px; border-radius: 18px; font-size: 11px; font-weight: 700;
       cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      position: relative; z-index: 1; overflow: hidden;
+      transition: color 0.26s ease, background 0.28s var(--ease-out), transform 0.24s var(--ease-spring), box-shadow 0.28s ease;
     }
-    .flow-tab .tab-ico { font-size: 16px; }
-    .flow-tab.active { background: var(--text); color: var(--bg); }
-    .checkin-panel { margin-top: 12px; }
+    .flow-tab:active { transform: scale(0.94); }
+    .flow-tab .tab-ico {
+      font-size: 17px;
+      transition: transform 0.3s var(--ease-spring);
+    }
+    .flow-tab.active {
+      background: var(--text); color: var(--bg);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+    .flow-tab.active .tab-ico { transform: translateY(-1px) scale(1.12); }
+    .flow-tab .done-dot {
+      position: absolute; top: 6px; right: 9px;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 8px var(--accent-2);
+      opacity: 0; transform: scale(0);
+      transition: opacity 0.28s ease, transform 0.35s var(--ease-spring);
+    }
+    .flow-tab.logged .done-dot { opacity: 1; transform: scale(1); }
+
+    .checkin-box {
+      padding: 2px 1px 4px;
+    }
 
     label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
     textarea, input[type="text"], input[type="number"], input[type="time"] {
-      width: 100%; border: 0; background: var(--surface); color: var(--text);
+      width: 100%; border: 1px solid var(--border-soft);
+      background: var(--surface); color: var(--text);
       padding: 12px 14px; border-radius: 18px; font-size: 14px; font-family: inherit; outline: none;
+      transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
     }
-    textarea { resize: vertical; min-height: 60px; }
+    textarea:focus, input[type="text"]:focus, input[type="number"]:focus, input[type="time"]:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: var(--surface-hover);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+    textarea { resize: vertical; min-height: 62px; }
     textarea.journal-area { min-height: 140px; }
     .stack { display: flex; flex-direction: column; gap: 8px; }
 
+    /* Mood Buttons */
     .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .mood-btn {
-      border: 0; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-soft); background: var(--surface); color: var(--text);
       padding: 9px 4px; border-radius: 18px; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px;
+      position: relative; overflow: hidden;
+      transition: transform 0.26s var(--ease-spring), background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
-    .mood-btn .emoji { font-size: 19px; }
-    .mood-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #05111f; font-weight: 700; }
+    .mood-btn:active { transform: scale(0.91); }
+    .mood-btn .emoji { font-size: 19px; transition: transform 0.3s var(--ease-spring); }
+    .mood-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #05111f; font-weight: 700;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(52, 211, 153, 0.25);
+    }
+    .mood-btn.active .emoji { transform: scale(1.18); }
 
-    .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; background: var(--surface); padding: 10px 14px; border-radius: 18px; }
-    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent-2); }
-    .slider-val { font-weight: 800; font-size: 15px; color: var(--accent-2); }
+    .slider-row {
+      display: flex; align-items: center; gap: 12px; margin-top: 8px;
+      background: var(--surface); border: 1px solid var(--border-soft);
+      padding: 10px 14px; border-radius: 18px;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent-2); cursor: pointer; }
+    .slider-val { font-weight: 800; font-size: 15px; color: var(--accent-2); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 
     .btn-primary {
-      width: 100%; border: 0; margin-top: 12px; padding: 13px; border-radius: 999px;
-      font-size: 14px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      width: 100%; border: 0; margin-top: 12px; padding: 13.5px; border-radius: 999px;
+      font-size: 14px; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #05111f; cursor: pointer;
+      position: relative; overflow: hidden;
+      box-shadow: 0 8px 22px rgba(52, 211, 153, 0.22);
+      transition: transform 0.24s var(--ease-spring), box-shadow 0.24s ease, filter 0.2s ease;
     }
-    .btn-ghost { border: 0; background: var(--surface); color: var(--text); padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { filter: brightness(1.05); box-shadow: 0 10px 26px rgba(52, 211, 153, 0.3); }
+    .btn-primary:active { transform: scale(0.96); }
+
+    .btn-ghost {
+      border: 1px solid var(--border-soft); background: var(--surface); color: var(--text);
+      padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: transform 0.22s var(--ease-spring), background 0.22s ease, border-color 0.22s ease;
+    }
+    .btn-ghost:hover { background: var(--surface-hover); }
+    .btn-ghost:active { transform: scale(0.94); }
+    .btn-ghost.syncing { border-color: rgba(56, 189, 248, 0.5); color: var(--accent); }
+    .btn-ghost.syncing .sync-ico { display: inline-block; animation: spinSlow 0.9s linear infinite; }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
     .btn-danger {
-      width: 100%; border: 0; margin-top: 10px; padding: 13px; border-radius: 999px;
-      font-size: 14px; font-weight: 700; background: rgba(251, 113, 133, 0.16); color: var(--rose); cursor: pointer;
+      width: 100%; border: 1px solid rgba(251, 113, 133, 0.24); margin-top: 10px; padding: 13px; border-radius: 999px;
+      font-size: 14px; font-weight: 700; background: rgba(251, 113, 133, 0.14); color: var(--rose); cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: transform 0.22s var(--ease-spring), background 0.22s ease, opacity 0.22s ease;
     }
-    .btn-danger.solid { background: var(--rose); color: #fff; }
-    .btn-danger:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-danger:active { transform: scale(0.96); }
+    .btn-danger.solid { background: var(--rose); color: #fff; border-color: transparent; }
+    .btn-danger:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
 
-    .inspire-banner { margin-top: 12px; padding: 14px 16px; border-radius: 20px; background: rgba(167, 139, 250, 0.16); font-size: 13.5px; display: none; }
-    .inspire-banner.show { display: block; }
+    .inspire-banner {
+      margin-top: 12px; padding: 14px 16px; border-radius: 20px;
+      background: rgba(167, 139, 250, 0.15); border: 1px solid rgba(167, 139, 250, 0.26);
+      font-size: 13.5px; display: none;
+    }
+    .inspire-banner.show {
+      display: block;
+      animation: bannerPop 0.4s var(--ease-spring) both;
+    }
+    @keyframes bannerPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
-    .plan-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); padding: 10px 14px; border-radius: 18px; }
-    .plan-item.done .plan-text { text-decoration: line-through; opacity: 0.65; }
-    .status-pill { border: 0; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--surface-strong); color: var(--text); }
+    /* Night Plans */
+    .plan-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border-soft);
+      padding: 10px 14px; border-radius: 18px;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.24s var(--ease-spring);
+    }
+    .plan-item.done { border-color: rgba(52, 211, 153, 0.28); }
+    .plan-item .plan-text { transition: opacity 0.25s ease; }
+    .plan-item.done .plan-text { text-decoration: line-through; opacity: 0.6; }
+    .status-pill {
+      border: 0; padding: 6.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; background: var(--surface-strong); color: var(--text);
+      transition: transform 0.24s var(--ease-spring), background 0.24s ease, color 0.24s ease;
+    }
+    .status-pill:active { transform: scale(0.9); }
     .plan-item.done .status-pill { background: var(--accent-2); color: #05111f; }
 
-    .trend-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .chip { border: 0; background: var(--surface); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-    .chip.active { background: var(--accent-2); color: #05111f; }
-    .chart-box { background: var(--surface); border-radius: 22px; padding: 12px; }
-    .chart-svg { width: 100%; height: 150px; display: block; }
+    /* Trends */
+    .trend-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 11px; }
+    .chip {
+      border: 1px solid var(--border-soft); background: var(--surface); color: var(--muted);
+      padding: 6.5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: transform 0.24s var(--ease-spring), background 0.24s ease, color 0.24s ease, border-color 0.24s ease;
+    }
+    .chip:active { transform: scale(0.92); }
+    .chip.active {
+      background: var(--accent-2); color: #05111f; border-color: transparent;
+      box-shadow: 0 5px 14px rgba(52, 211, 153, 0.25);
+    }
+    .chart-box {
+      background: var(--surface); border: 1px solid var(--border-soft);
+      border-radius: 22px; padding: 14px;
+    }
+    .chart-svg { width: 100%; height: 150px; display: block; overflow: visible; }
+    .chart-area-fade {
+      opacity: 0;
+      animation: chartAreaIn 0.65s var(--ease-out) 0.12s forwards;
+    }
+    @keyframes chartAreaIn { to { opacity: 1; } }
+    .chart-dot {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 0;
+      transform: scale(0);
+      animation: dotPop 0.35s var(--ease-spring) forwards;
+    }
+    @keyframes dotPop {
+      to { opacity: 1; transform: scale(1); }
+    }
 
-    .summary-item { background: var(--surface); border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; }
+    /* Summaries */
+    .summary-item {
+      background: var(--surface); border: 1px solid var(--border-soft);
+      border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: transform 0.25s var(--ease-spring), background 0.22s ease, border-color 0.22s ease;
+      animation: fadeUp 0.36s var(--ease-out) both;
+    }
+    .summary-item:hover { background: var(--surface-hover); transform: translateY(-2px); border-color: var(--border); }
+    .summary-item:active { transform: scale(0.98); }
     .summary-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .summary-xp { color: var(--accent-2); font-weight: 700; }
-    .summary-body { font-size: 13px; margin: 0; }
+    .summary-xp { color: var(--accent-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .summary-body { font-size: 13px; margin: 0; line-height: 1.45; }
     .summary-tap { font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 6px; display: inline-block; }
 
-    .detail-block { background: var(--surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
-    .detail-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+    .detail-block {
+      background: var(--surface); border: 1px solid var(--border-soft);
+      border-radius: 16px; padding: 12px 14px; margin-bottom: 10px;
+      animation: fadeUp 0.3s var(--ease-out) both;
+    }
+    .detail-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
     .detail-text { font-size: 13.5px; line-height: 1.5; margin: 0; white-space: pre-wrap; }
     .detail-list { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
 
+    /* Floating Frosted Bottom Nav with Sliding Pill */
     .bottom-nav {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 32px); max-width: 448px;
-      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; z-index: 20;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 999px;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px; z-index: 25;
+    }
+    .nav-indicator {
+      position: absolute;
+      top: 6px; bottom: 6px; left: 6px;
+      width: calc((100% - 12px) / 4);
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-soft);
+      transition: transform 0.36s var(--ease-spring);
+      pointer-events: none;
+      z-index: 0;
     }
     .nav-btn {
       border: 0; background: transparent; color: var(--muted);
-      padding: 9px 4px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      padding: 8.5px 4px; border-radius: 999px; font-size: 11px; font-weight: 700;
       cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      position: relative; z-index: 1;
+      transition: color 0.25s ease, transform 0.22s var(--ease-spring);
     }
-    .nav-btn.active { background: var(--surface-strong); color: var(--text); }
+    .nav-btn span {
+      font-size: 16px; line-height: 1.1;
+      transition: transform 0.32s var(--ease-spring);
+    }
+    .nav-btn:active { transform: scale(0.92); }
+    .nav-btn.active { color: var(--text); }
+    .nav-btn.active span { transform: translateY(-2px) scale(1.14); }
 
+    /* Smooth Bottom Sheet Modals */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
-      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+      position: fixed; inset: 0;
+      background: rgba(4, 8, 18, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
     }
-    .modal-bg.open { display: flex; }
+    .modal-bg.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
     .modal {
-      width: 100%; max-width: 480px; background: var(--bg-soft);
-      border-radius: 28px 28px 0 0; padding: 20px 20px 30px; max-height: 85vh; overflow-y: auto;
+      width: 100%; max-width: 480px;
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border);
+      border-radius: 28px 28px 0 0;
+      padding: 12px 20px 32px;
+      max-height: 86vh; overflow-y: auto;
+      transform: translateY(42px) scale(0.985);
+      opacity: 0.6;
+      transition: transform 0.38s var(--ease-out), opacity 0.28s ease;
+      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+    }
+    .modal-bg.open .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .sheet-handle {
+      width: 40px; height: 4px; border-radius: 999px;
+      background: var(--track);
+      margin: 0 auto 14px;
     }
     .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .modal h3 { margin: 0; font-size: 17px; }
+    .modal h3 { margin: 0; font-size: 17px; font-weight: 800; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .hidden { display: none !important; }
     .note-tiny { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
   <div class="toast" id="xpToast">+15 XP</div>
 
   <div class="wrap">
@@ -248,6 +797,7 @@
           <defs>
             <linearGradient id="gradHero" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="55%" stop-color="#22d3ee"/>
               <stop offset="100%" stop-color="#38bdf8"/>
             </linearGradient>
           </defs>
@@ -263,18 +813,18 @@
       </div>
 
       <div class="hero-stats">
-        <div class="hero-stat"><strong id="streakNum">🔥 0d</strong><span>Streak</span></div>
-        <div class="hero-stat"><strong id="todayXpNum" style="color:var(--accent-2);">+0 XP</strong><span>Today XP</span></div>
-        <div class="hero-stat"><strong id="topWeeklyKm">0.0 km</strong><span>7d Run</span></div>
+        <div class="hero-stat" id="statStreakBox"><strong id="streakNum">🔥 0d</strong><span>Streak</span></div>
+        <div class="hero-stat" id="statTodayBox"><strong id="todayXpNum" style="color:var(--accent-2);">+0 XP</strong><span>Today XP</span></div>
+        <div class="hero-stat" id="statKmBox"><strong id="topWeeklyKm">0.0 km</strong><span>7d Run</span></div>
       </div>
       <p class="hero-quote" id="heroQuote">Tap a quick key or open a check-in to earn XP today.</p>
     </section>
 
     <!-- TODAY VIEW -->
-    <div id="view-today">
+    <div id="view-today" class="view-pane">
       <div class="section">
         <div class="sec-head">
-          <div class="sec-title"><span class="dot" style="background:var(--accent-2);"></span>Quick XP Keys</div>
+          <div class="sec-title"><span class="dot" style="background:var(--accent-2);color:var(--accent-2);"></span>Quick XP Keys</div>
           <span class="sec-sub" id="quickBoostSummary">0 push-ups • 0m focus</span>
         </div>
         <div class="quick-row" style="margin-top:0;">
@@ -287,9 +837,9 @@
 
       <div class="section">
         <div class="sec-head">
-          <div class="sec-title"><span class="dot" style="background:var(--accent);"></span>Energy & Fitness</div>
+          <div class="sec-title"><span class="dot" style="background:var(--accent);color:var(--accent);"></span>Energy & Fitness</div>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-ghost" id="quickGarminBtn">⌚ Garmin Sync</button>
+            <button type="button" class="btn-ghost" id="quickGarminBtn"><span class="sync-ico">⌚</span> Garmin Sync</button>
             <button type="button" class="btn-ghost" id="editHealthBtn">Edit All</button>
           </div>
         </div>
@@ -297,16 +847,16 @@
         <div class="pies-grid">
           <div class="pie-card" id="pieBurnCard">
             <svg class="pie-svg" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="14"/>
-              <circle id="burnArc" cx="50" cy="50" r="38" fill="none" stroke="#fbbf24" stroke-width="14" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="13"/>
+              <circle class="pie-arc" id="burnArc" cx="50" cy="50" r="38" fill="none" stroke="#fbbf24" stroke-width="13" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
             </svg>
             <div class="pie-title" id="burnPct">0% Burned</div>
             <div class="pie-nums" id="burnNums">0 / 600 kcal</div>
           </div>
           <div class="pie-card" id="pieInCard">
             <svg class="pie-svg" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="14"/>
-              <circle id="inArc" cx="50" cy="50" r="38" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="13"/>
+              <circle class="pie-arc" id="inArc" cx="50" cy="50" r="38" fill="none" stroke="#34d399" stroke-width="13" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
             </svg>
             <div class="pie-title" id="inPct">0% Cal In</div>
             <div class="pie-nums" id="inNums">0 / 2200 kcal</div>
@@ -330,11 +880,11 @@
         <div class="spend-trigger" id="spendToggle">
           <div class="sec-head" style="margin-bottom:6px;">
             <div class="sec-title">
-              <span class="dot" style="background:var(--warm);"></span>
+              <span class="dot" style="background:var(--warm);color:var(--warm);"></span>
               CAD Spending
               <span class="lvl-badge" id="spendStreakBadge">🔥 0d</span>
             </div>
-            <span class="sec-sub" id="spendStatusTag">Tap for graph ▾</span>
+            <span class="sec-sub" id="spendStatusTag">Tap for graph <span class="chev">▾</span></span>
           </div>
           <div class="spend-meta">
             <span id="cadNote">$0 CAD / $35 CAD limit</span>
@@ -342,9 +892,13 @@
           </div>
           <div class="bar-track"><div class="bar-fill" id="cadBar" style="width:0%; background:linear-gradient(90deg, #f59e0b, #fde68a);"></div></div>
         </div>
-        <div class="spend-graph-panel hidden" id="spendGraphPanel">
-          <svg class="spend-chart-svg" id="spendChartSvg" viewBox="0 0 360 140"></svg>
-          <div class="note-tiny" id="spendGraphSummary" style="margin-top:4px;">7-day CAD spending trend</div>
+        <div class="collapse-wrap" id="spendGraphPanel">
+          <div class="collapse-inner">
+            <div class="spend-graph-panel">
+              <svg class="spend-chart-svg" id="spendChartSvg" viewBox="0 0 360 140"></svg>
+              <div class="note-tiny" id="spendGraphSummary" style="margin-top:4px;">7-day CAD spending trend</div>
+            </div>
+          </div>
         </div>
         <div class="quick-row">
           <button type="button" class="pill-btn pill-amber" id="btnZeroSpend">Zero-Spend Day (+65 XP)</button>
@@ -360,77 +914,85 @@
           <span class="sec-sub" id="checkinHint">Tap one to open</span>
         </div>
         <div class="flow-tabs">
-          <button type="button" class="flow-tab" data-tab="morning"><span class="tab-ico">☀️</span>Morning</button>
-          <button type="button" class="flow-tab" data-tab="noon"><span class="tab-ico">🌤️</span>Noon</button>
-          <button type="button" class="flow-tab" data-tab="night"><span class="tab-ico">🌙</span>Night</button>
-          <button type="button" class="flow-tab" data-tab="journal"><span class="tab-ico">📝</span>Journal</button>
+          <button type="button" class="flow-tab" data-tab="morning"><span class="done-dot"></span><span class="tab-ico">☀️</span>Morning</button>
+          <button type="button" class="flow-tab" data-tab="noon"><span class="done-dot"></span><span class="tab-ico">🌤️</span>Noon</button>
+          <button type="button" class="flow-tab" data-tab="night"><span class="done-dot"></span><span class="tab-ico">🌙</span>Night</button>
+          <button type="button" class="flow-tab" data-tab="journal"><span class="done-dot"></span><span class="tab-ico">📝</span>Journal</button>
         </div>
 
-        <div id="tab-morning" class="checkin-panel hidden">
-          <label class="field-label">Morning Mood</label>
-          <div class="mood-row" id="morningMoodRow"></div>
-          <div class="slider-row">
-            <span style="font-size:12px;color:var(--muted)">Happiness</span>
-            <input type="range" id="morningHappy" min="1" max="10" value="7" />
-            <span class="slider-val" id="morningHappyVal">7/10</span>
+        <div id="tab-morning" class="collapse-wrap">
+          <div class="collapse-inner checkin-box">
+            <label class="field-label">Morning Mood</label>
+            <div class="mood-row" id="morningMoodRow"></div>
+            <div class="slider-row">
+              <span style="font-size:12px;color:var(--muted)">Happiness</span>
+              <input type="range" id="morningHappy" min="1" max="10" value="7" />
+              <span class="slider-val" id="morningHappyVal">7/10</span>
+            </div>
+            <label class="field-label">What's bothering you this morning?</label>
+            <textarea id="morningBother" placeholder="Write it down..."></textarea>
+            <label class="field-label">3 things you're grateful for</label>
+            <div class="stack">
+              <input type="text" id="grat1" placeholder="1. Grateful for..." />
+              <input type="text" id="grat2" placeholder="2. Grateful for..." />
+              <input type="text" id="grat3" placeholder="3. Grateful for..." />
+            </div>
+            <label class="field-label">Up to 5 things for today</label>
+            <div class="stack">
+              <input type="text" id="plan1" placeholder="1. Focus item" />
+              <input type="text" id="plan2" placeholder="2. Focus item" />
+              <input type="text" id="plan3" placeholder="3. Focus item" />
+              <input type="text" id="plan4" placeholder="4. Optional" />
+              <input type="text" id="plan5" placeholder="5. Optional" />
+            </div>
+            <button type="button" class="btn-primary" id="saveMorningBtn">Save Morning (+30 XP)</button>
+            <div class="inspire-banner" id="inspireBox"></div>
           </div>
-          <label class="field-label">What's bothering you this morning?</label>
-          <textarea id="morningBother" placeholder="Write it down..."></textarea>
-          <label class="field-label">3 things you're grateful for</label>
-          <div class="stack">
-            <input type="text" id="grat1" placeholder="1. Grateful for..." />
-            <input type="text" id="grat2" placeholder="2. Grateful for..." />
-            <input type="text" id="grat3" placeholder="3. Grateful for..." />
-          </div>
-          <label class="field-label">Up to 5 things for today</label>
-          <div class="stack">
-            <input type="text" id="plan1" placeholder="1. Focus item" />
-            <input type="text" id="plan2" placeholder="2. Focus item" />
-            <input type="text" id="plan3" placeholder="3. Focus item" />
-            <input type="text" id="plan4" placeholder="4. Optional" />
-            <input type="text" id="plan5" placeholder="5. Optional" />
-          </div>
-          <button type="button" class="btn-primary" id="saveMorningBtn">Save Morning (+30 XP)</button>
-          <div class="inspire-banner" id="inspireBox"></div>
         </div>
 
-        <div id="tab-noon" class="checkin-panel hidden">
-          <label class="field-label">Midday Appreciation</label>
-          <textarea id="noonNote" placeholder="One thing you appreciate right now..."></textarea>
-          <button type="button" class="btn-primary" id="saveNoonBtn">Save Noon Pause (+15 XP)</button>
+        <div id="tab-noon" class="collapse-wrap">
+          <div class="collapse-inner checkin-box">
+            <label class="field-label">Midday Appreciation</label>
+            <textarea id="noonNote" placeholder="One thing you appreciate right now..."></textarea>
+            <button type="button" class="btn-primary" id="saveNoonBtn">Save Noon Pause (+15 XP)</button>
+          </div>
         </div>
 
-        <div id="tab-night" class="checkin-panel hidden">
-          <label class="field-label">Evening Mood</label>
-          <div class="mood-row" id="nightMoodRow"></div>
-          <div class="slider-row">
-            <span style="font-size:12px;color:var(--muted)">Happiness</span>
-            <input type="range" id="nightHappy" min="1" max="10" value="7" />
-            <span class="slider-val" id="nightHappyVal">7/10</span>
+        <div id="tab-night" class="collapse-wrap">
+          <div class="collapse-inner checkin-box">
+            <label class="field-label">Evening Mood</label>
+            <div class="mood-row" id="nightMoodRow"></div>
+            <div class="slider-row">
+              <span style="font-size:12px;color:var(--muted)">Happiness</span>
+              <input type="range" id="nightHappy" min="1" max="10" value="7" />
+              <span class="slider-val" id="nightHappyVal">7/10</span>
+            </div>
+            <label class="field-label">What bothered you today?</label>
+            <textarea id="nightBother" placeholder="Let it out..."></textarea>
+            <label class="field-label">What was good today?</label>
+            <textarea id="nightGood" placeholder="Good moments today..."></textarea>
+            <label class="field-label">Today's Things (+10 XP each)</label>
+            <div class="stack" id="nightPlanList"></div>
+            <div id="whyNotWrap" class="hidden">
+              <label class="field-label">Why didn't some happen? (No judgment)</label>
+              <textarea id="nightWhyNot" placeholder="Optional note..."></textarea>
+            </div>
+            <button type="button" class="btn-primary" id="saveNightBtn">Finish Day & Save Summary (+30 XP)</button>
           </div>
-          <label class="field-label">What bothered you today?</label>
-          <textarea id="nightBother" placeholder="Let it out..."></textarea>
-          <label class="field-label">What was good today?</label>
-          <textarea id="nightGood" placeholder="Good moments today..."></textarea>
-          <label class="field-label">Today's Things (+10 XP each)</label>
-          <div class="stack" id="nightPlanList"></div>
-          <div id="whyNotWrap" class="hidden">
-            <label class="field-label">Why didn't some happen? (No judgment)</label>
-            <textarea id="nightWhyNot" placeholder="Optional note..."></textarea>
-          </div>
-          <button type="button" class="btn-primary" id="saveNightBtn">Finish Day & Save Summary (+30 XP)</button>
         </div>
 
-        <div id="tab-journal" class="checkin-panel hidden">
-          <label class="field-label">Extra Journal</label>
-          <textarea id="freeJournal" class="journal-area" placeholder="Anything else you want to write today..."></textarea>
-          <button type="button" class="btn-primary" id="saveJournalBtn">Save Journal (+10 XP)</button>
+        <div id="tab-journal" class="collapse-wrap">
+          <div class="collapse-inner checkin-box">
+            <label class="field-label">Extra Journal</label>
+            <textarea id="freeJournal" class="journal-area" placeholder="Anything else you want to write today..."></textarea>
+            <button type="button" class="btn-primary" id="saveJournalBtn">Save Journal (+10 XP)</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- TRENDS VIEW -->
-    <div id="view-trends" class="hidden">
+    <div id="view-trends" class="view-pane hidden">
       <div class="section">
         <div class="sec-head">
           <div class="sec-title">📈 Trends</div>
@@ -448,9 +1010,9 @@
         </div>
         <div class="chart-box">
           <svg class="chart-svg" id="trendSvg" viewBox="0 0 360 150"></svg>
-          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:8px;">
             <span id="chartStartLabel">7 days ago</span>
-            <span id="chartAvgLabel">Avg: —</span>
+            <span id="chartAvgLabel" class="tabular">Avg: —</span>
             <span>Today</span>
           </div>
         </div>
@@ -458,7 +1020,7 @@
     </div>
 
     <!-- JOURNAL HISTORY VIEW -->
-    <div id="view-summaries" class="hidden">
+    <div id="view-summaries" class="view-pane hidden">
       <div class="section">
         <div class="sec-head">
           <div class="sec-title">📖 Daily Journal</div>
@@ -469,7 +1031,7 @@
     </div>
 
     <!-- SETUP VIEW -->
-    <div id="view-settings" class="hidden">
+    <div id="view-settings" class="view-pane hidden">
       <div class="section">
         <div class="sec-head"><div class="sec-title">🔔 Reminders</div></div>
         <div class="row-2">
@@ -479,7 +1041,7 @@
         <label class="field-label">Night</label>
         <input type="time" id="timeNight" value="21:00">
         <div class="quick-row">
-          <button type="button" class="btn-primary" style="flex:1;" id="enableNotifBtn">Enable Alerts</button>
+          <button type="button" class="btn-primary" style="flex:1; margin-top:0;" id="enableNotifBtn">Enable Alerts</button>
           <button type="button" class="btn-ghost" id="testNotifBtn">Test Alert</button>
         </div>
         <p class="note-tiny" id="notifStatus">Alerts run while installed on Android.</p>
@@ -519,16 +1081,18 @@
     </div>
   </div>
 
-  <nav class="bottom-nav">
-    <button type="button" class="nav-btn active" data-view="today"><span>✨</span>Today</button>
-    <button type="button" class="nav-btn" data-view="trends"><span>📈</span>Trends</button>
-    <button type="button" class="nav-btn" data-view="summaries"><span>📖</span>Journal</button>
-    <button type="button" class="nav-btn" data-view="settings"><span>⚙️</span>Setup</button>
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="nav-indicator" id="navIndicator"></div>
+    <button type="button" class="nav-btn active" data-view="today" data-idx="0"><span>✨</span>Today</button>
+    <button type="button" class="nav-btn" data-view="trends" data-idx="1"><span>📈</span>Trends</button>
+    <button type="button" class="nav-btn" data-view="summaries" data-idx="2"><span>📖</span>Journal</button>
+    <button type="button" class="nav-btn" data-view="settings" data-idx="3"><span>⚙️</span>Setup</button>
   </nav>
 
   <!-- Health / Garmin Modal -->
   <div class="modal-bg" id="healthModal">
     <div class="modal">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <h3 id="healthModalTitle">Log Calories & Distance</h3>
         <button type="button" class="btn-ghost" id="closeHealthBtn">Close</button>
@@ -548,6 +1112,7 @@
   <!-- Journal Detail Modal -->
   <div class="modal-bg" id="journalModal">
     <div class="modal">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <h3 id="journalModalTitle">Entry</h3>
         <button type="button" class="btn-ghost" id="closeJournalBtn">Close</button>
@@ -559,6 +1124,7 @@
   <!-- Secure Reset Modal -->
   <div class="modal-bg" id="resetModal">
     <div class="modal">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <h3>Type RESET to Erase</h3>
         <button type="button" class="btn-ghost" id="closeResetBtn">Cancel</button>
@@ -592,6 +1158,123 @@
       return dt.toISOString().slice(0, 10);
     };
     const todayKey = () => dateOffset(0);
+
+    // Subtle haptics on Android
+    function haptic(pattern = 10) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    // Visual effects: tap ripple, floating +XP, spark burst, hero pulse, smooth counter
+    function spawnRipple(el, evt) {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 0.85;
+      const x = (evt && evt.clientX) ? (evt.clientX - rect.left - size / 2) : (rect.width / 2 - size / 2);
+      const y = (evt && evt.clientY) ? (evt.clientY - rect.top - size / 2) : (rect.height / 2 - size / 2);
+      const ink = document.createElement('span');
+      ink.className = 'ripple-ink';
+      ink.style.width = ink.style.height = `${size}px`;
+      ink.style.left = `${x}px`;
+      ink.style.top = `${y}px`;
+      el.appendChild(ink);
+      setTimeout(() => ink.remove(), 550);
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('.pill-btn, .btn-primary, .btn-ghost, .btn-danger, .icon-btn, .pie-card, .bar-card, .mood-btn, .chip, .summary-item, .spend-trigger');
+      if (target && !target.disabled) spawnRipple(target, e);
+    }, { passive: true });
+
+    function floatXp(el, label, tone = '') {
+      if (!el || !label) return;
+      const rect = el.getBoundingClientRect();
+      const tag = document.createElement('div');
+      tag.className = 'xp-float' + (tone ? ' ' + tone : '');
+      tag.textContent = label;
+      tag.style.left = `${rect.left + rect.width / 2}px`;
+      tag.style.top = `${rect.top + 8}px`;
+      document.body.appendChild(tag);
+      setTimeout(() => tag.remove(), 950);
+    }
+
+    function burstSparks(el, count = 18) {
+      const target = el || document.getElementById('heroRingWrap');
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const colors = ['#34d399', '#38bdf8', '#fbbf24', '#a78bfa', '#f8fafc'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('span');
+        p.className = 'spark-particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = 58 + Math.random() * 68;
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+        p.style.setProperty('--dy', `${(Math.sin(angle) * dist - 14).toFixed(1)}px`);
+        p.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 900);
+      }
+    }
+
+    function pulseHero(isLevelUp = false) {
+      const wrap = document.getElementById('heroRingWrap');
+      const num = document.getElementById('levelNum');
+      const todayBox = document.getElementById('statTodayBox');
+      if (wrap) {
+        wrap.classList.remove('pulse', 'level-boom');
+        void wrap.offsetWidth;
+        wrap.classList.add(isLevelUp ? 'level-boom' : 'pulse');
+      }
+      if (isLevelUp && num) {
+        num.classList.remove('pop');
+        void num.offsetWidth;
+        num.classList.add('pop');
+      }
+      if (todayBox) {
+        todayBox.classList.remove('bump');
+        void todayBox.offsetWidth;
+        todayBox.classList.add('bump');
+      }
+    }
+
+    const animState = {};
+    function animateCounter(id, toVal, formatter, duration = 420) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const fromVal = (id in animState) ? animState[id] : toVal;
+      animState[id] = toVal;
+      if (fromVal === toVal) {
+        el.textContent = formatter(toVal);
+        return;
+      }
+      if (el.__raf) cancelAnimationFrame(el.__raf);
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const curr = fromVal + (toVal - fromVal) * eased;
+        el.textContent = formatter(curr);
+        if (t < 1) el.__raf = requestAnimationFrame(step);
+        else el.textContent = formatter(toVal);
+      };
+      el.__raf = requestAnimationFrame(step);
+    }
+
+    function animateSvgLine(pathEl) {
+      if (!pathEl || typeof pathEl.getTotalLength !== 'function') return;
+      try {
+        const len = pathEl.getTotalLength();
+        pathEl.style.strokeDasharray = `${len}`;
+        pathEl.style.strokeDashoffset = `${len}`;
+        pathEl.getBoundingClientRect();
+        pathEl.style.transition = 'stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1)';
+        pathEl.style.strokeDashoffset = '0';
+      } catch (e) {}
+    }
 
     function loadStore() {
       try {
@@ -639,9 +1322,11 @@
       const el = document.getElementById('xpToast');
       if (!el) return;
       el.textContent = msg;
+      el.classList.remove('show');
+      void el.offsetWidth;
       el.classList.add('show');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
     }
 
     function hasAllFourCheckins(d) {
@@ -673,13 +1358,27 @@
     }
 
     let prevLevel = calcLevel(calcTotalXP());
-    function notifyXp(msg) {
-      const nowLvl = calcLevel(calcTotalXP());
+    let prevTotalXp = calcTotalXP();
+    function notifyXp(msg, sourceEl = null, floatText = '', tone = '') {
+      const total = calcTotalXP();
+      const nowLvl = calcLevel(total);
+      const gained = total > prevTotalXp;
+      prevTotalXp = total;
+
+      if (sourceEl && floatText) floatXp(sourceEl, floatText, tone);
+
       if (nowLvl > prevLevel) {
         prevLevel = nowLvl;
+        haptic([18, 45, 28]);
+        pulseHero(true);
+        burstSparks(document.getElementById('heroRingWrap'), 24);
         showToast(`🎉 Level Up! Now Level ${nowLvl}!`);
-      } else if (msg) {
-        showToast(msg);
+      } else {
+        if (gained) {
+          haptic(12);
+          pulseHero(false);
+        }
+        if (msg) showToast(msg);
       }
     }
 
@@ -744,11 +1443,24 @@
       const sum7 = vals.reduce((a, b) => a + b, 0);
       svg.innerHTML = `
         <defs><linearGradient id="spG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/></linearGradient></defs>
-        <path d="${area}" fill="url(#spG)"/>
-        <path d="${line}" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-        ${coords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#fbbf24"/>`).join('')}
+        <path class="chart-area-fade" d="${area}" fill="url(#spG)"/>
+        <path id="spendLinePath" d="${line}" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+        ${coords.map((c, idx) => `<circle class="chart-dot" style="animation-delay:${0.18 + idx * 0.05}s" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#fbbf24"/>`).join('')}
       `;
+      animateSvgLine(document.getElementById('spendLinePath'));
       document.getElementById('spendGraphSummary').textContent = `Last 7 days total: $${sum7.toFixed(0)} CAD (Avg $${(sum7 / 7).toFixed(0)}/day)`;
+    }
+
+    function updateCheckinDots(d) {
+      const doneMap = {
+        morning: !!d.morningDone,
+        noon: !!d.noonDone,
+        night: !!d.nightDone,
+        journal: !!(d.journalDone && d.freeJournal && d.freeJournal.trim())
+      };
+      document.querySelectorAll('.flow-tab').forEach((btn) => {
+        btn.classList.toggle('logged', !!doneMap[btn.dataset.tab]);
+      });
     }
 
     function renderAll() {
@@ -760,22 +1472,22 @@
       const wKm = getWeeklyKm();
 
       document.getElementById('levelNum').textContent = lvl;
-      document.getElementById('levelXpText').textContent = `${inLvl} / ${LEVEL_STEP} XP`;
-      document.getElementById('lifetimeXpText').textContent = `${totalXp.toLocaleString()} Total XP`;
+      animateCounter('levelXpText', inLvl, (v) => `${Math.round(v)} / ${LEVEL_STEP} XP`);
+      animateCounter('lifetimeXpText', totalXp, (v) => `${Math.round(v).toLocaleString()} Total XP`);
       document.getElementById('levelArc').style.strokeDashoffset = (527.79 * (1 - inLvl / LEVEL_STEP)).toFixed(2);
       document.getElementById('streakNum').textContent = `🔥 ${calcStreak()}d`;
-      document.getElementById('todayXpNum').textContent = `+${todayXp} XP`;
+      animateCounter('todayXpNum', todayXp, (v) => `+${Math.round(v)} XP`);
       document.getElementById('topWeeklyKm').textContent = `${wKm.toFixed(1)} km`;
 
       const burnGoal = Number(store.goals.burn) || 600;
       const burnP = Math.round((Number(d.calBurn || 0) / burnGoal) * 100);
-      document.getElementById('burnPct').textContent = `${burnP}% Burned`;
+      animateCounter('burnPct', burnP, (v) => `${Math.round(v)}% Burned`);
       document.getElementById('burnNums').textContent = `${Number(d.calBurn || 0)} / ${burnGoal} kcal`;
       document.getElementById('burnArc').style.strokeDashoffset = (238.8 * (1 - Math.min(1, burnP / 100))).toFixed(2);
 
       const inGoal = Number(store.goals.in) || 2200;
       const inP = Math.round((Number(d.calIn || 0) / inGoal) * 100);
-      document.getElementById('inPct').textContent = `${inP}% Cal In`;
+      animateCounter('inPct', inP, (v) => `${Math.round(v)}% Cal In`);
       document.getElementById('inNums').textContent = `${Number(d.calIn || 0)} / ${inGoal} kcal`;
       document.getElementById('inArc').style.strokeDashoffset = (238.8 * (1 - Math.min(1, inP / 100))).toFixed(2);
 
@@ -803,7 +1515,28 @@
       }
 
       document.getElementById('quickBoostSummary').textContent = `${Number(d.pushups || 0)} push-ups • ${Number(d.focusMin || 0)}m focus`;
-      if (!document.getElementById('spendGraphPanel').classList.contains('hidden')) renderSpendGraph();
+      updateCheckinDots(d);
+      if (document.getElementById('spendGraphPanel').classList.contains('open')) renderSpendGraph();
+    }
+
+    function hydrateTodayInputs() {
+      const d = getDay();
+      document.getElementById('morningHappy').value = d.morningHappy || 7;
+      document.getElementById('morningHappyVal').textContent = `${d.morningHappy || 7}/10`;
+      document.getElementById('morningBother').value = d.morningBother || '';
+      ['grat1', 'grat2', 'grat3'].forEach((id, i) => {
+        document.getElementById(id).value = (d.grats && d.grats[i]) ? d.grats[i] : '';
+      });
+      [1, 2, 3, 4, 5].forEach((n, i) => {
+        document.getElementById('plan' + n).value = (d.plans && d.plans[i]) ? d.plans[i].text : '';
+      });
+      document.getElementById('noonNote').value = d.noonNote || '';
+      document.getElementById('nightHappy').value = d.nightHappy || 7;
+      document.getElementById('nightHappyVal').textContent = `${d.nightHappy || 7}/10`;
+      document.getElementById('nightBother').value = d.nightBother || '';
+      document.getElementById('nightGood').value = d.nightGood || '';
+      document.getElementById('nightWhyNot').value = d.whyNot || '';
+      document.getElementById('freeJournal').value = d.freeJournal || '';
     }
 
     function renderMoods(id, val, setter) {
@@ -814,7 +1547,7 @@
         b.type = 'button';
         b.className = 'mood-btn' + (val === m.id ? ' active' : '');
         b.innerHTML = `<span class="emoji">${m.emoji}</span><span>${m.label}</span>`;
-        b.onclick = () => { setter(m.id); saveStore(); renderMoods(id, m.id, setter); };
+        b.onclick = () => { haptic(8); setter(m.id); saveStore(); renderMoods(id, m.id, setter); };
         box.appendChild(b);
       });
     }
@@ -834,12 +1567,13 @@
         const row = document.createElement('div');
         row.className = 'plan-item' + (p.done ? ' done' : '');
         row.innerHTML = `<span class="plan-text">${esc(p.text)}</span><button type="button" class="status-pill">${p.done ? 'Done ✓' : 'Not yet'}</button>`;
-        row.querySelector('button').onclick = () => {
+        const pill = row.querySelector('button');
+        pill.onclick = () => {
           p.done = !p.done;
           saveStore();
           renderNightPlans();
           renderAll();
-          if (p.done) notifyXp('+10 XP!');
+          if (p.done) notifyXp('+10 XP!', row, '+10 XP');
         };
         box.appendChild(row);
       });
@@ -857,10 +1591,23 @@
       return parts.join(' • ') || 'Activity logged';
     }
 
-    // Navigation (Today / Trends / Journal / Setup)
+    // Navigation (Today / Trends / Journal / Setup) with Sliding Indicator
+    const VIEW_ORDER = ['today', 'trends', 'summaries', 'settings'];
     function switchView(viewName) {
-      ['today', 'trends', 'summaries', 'settings'].forEach((v) => {
-        document.getElementById('view-' + v).classList.toggle('hidden', v !== viewName);
+      const idx = Math.max(0, VIEW_ORDER.indexOf(viewName));
+      const ind = document.getElementById('navIndicator');
+      if (ind) ind.style.transform = `translateX(${idx * 100}%)`;
+
+      VIEW_ORDER.forEach((v) => {
+        const el = document.getElementById('view-' + v);
+        if (v === viewName) {
+          el.classList.remove('hidden');
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        } else {
+          el.classList.add('hidden');
+        }
       });
       document.querySelectorAll('.nav-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.view === viewName);
@@ -870,63 +1617,81 @@
     }
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.onclick = () => switchView(btn.dataset.view);
+      btn.onclick = () => { haptic(8); switchView(btn.dataset.view); };
     });
-    document.getElementById('notifBtn').onclick = () => switchView('settings');
+    document.getElementById('notifBtn').onclick = () => { haptic(8); switchView('settings'); };
 
     // Theme
-    document.documentElement.setAttribute('data-theme', store.theme || 'dark');
-    document.getElementById('themeBtn').onclick = () => {
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', t === 'light' ? '#f4f7fc' : '#080c15');
+    }
+    applyTheme(store.theme || 'dark');
+    document.getElementById('themeBtn').onclick = (e) => {
+      haptic(8);
+      const btn = e.currentTarget;
+      btn.classList.remove('spin-once');
+      void btn.offsetWidth;
+      btn.classList.add('spin-once');
       store.theme = store.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', store.theme);
+      applyTheme(store.theme);
       saveStore();
     };
 
     // Quick XP & Fitness & CAD buttons
-    document.getElementById('btnPushups').onclick = () => {
+    document.getElementById('btnPushups').onclick = (e) => {
       const d = getDay();
       d.pushups = Number(d.pushups || 0) + 10;
       d.bonusXp = Number(d.bonusXp || 0) + 15;
       d.summary = buildSummary(d);
       saveStore(); renderAll();
-      notifyXp(`💪 10 Push-ups (${d.pushups} today) • +15 XP`);
+      notifyXp(`💪 10 Push-ups (${d.pushups} today) • +15 XP`, e.currentTarget, '+15 XP');
     };
-    document.getElementById('btnMentFocus').onclick = () => {
+    document.getElementById('btnMentFocus').onclick = (e) => {
       const d = getDay();
       d.focusMin = Number(d.focusMin || 0) + 15;
       d.bonusXp = Number(d.bonusXp || 0) + 25;
       saveStore(); renderAll();
-      notifyXp('🧠 +15m Focus • +25 XP');
+      notifyXp('🧠 +15m Focus • +25 XP', e.currentTarget, '+25 XP', 'purple');
     };
-    document.getElementById('btnDiscHold').onclick = () => {
+    document.getElementById('btnDiscHold').onclick = (e) => {
       const d = getDay();
       d.discDone = true;
       d.bonusXp = Number(d.bonusXp || 0) + 30;
       saveStore(); renderAll();
-      notifyXp('🔥 Day Held • +30 XP');
+      notifyXp('🔥 Day Held • +30 XP', e.currentTarget, '+30 XP', 'warm');
     };
-    document.getElementById('btnHardPush').onclick = () => {
+    document.getElementById('btnHardPush').onclick = (e) => {
       const d = getDay();
       d.bonusXp = Number(d.bonusXp || 0) + 20;
       saveStore(); renderAll();
-      notifyXp('⚡ Hard Push • +20 XP');
+      notifyXp('⚡ Hard Push • +20 XP', e.currentTarget, '+20 XP', 'cyan');
     };
 
-    document.getElementById('quickKm5').onclick = () => {
+    document.getElementById('quickKm5').onclick = (e) => {
       const d = getDay();
       d.km = Number((Number(d.km || 0) + 5).toFixed(1));
       saveStore(); renderAll();
-      notifyXp('+5 km • +50 XP');
+      const kmBox = document.getElementById('statKmBox');
+      if (kmBox) { kmBox.classList.remove('bump'); void kmBox.offsetWidth; kmBox.classList.add('bump'); }
+      notifyXp('+5 km • +50 XP', e.currentTarget, '+50 XP', 'cyan');
     };
-    document.getElementById('quickBurn200').onclick = () => {
+    document.getElementById('quickBurn200').onclick = (e) => {
       const d = getDay();
       const before = calcDayXP(d);
       d.calBurn = Number(d.calBurn || 0) + 200;
       saveStore(); renderAll();
       const gain = calcDayXP(d) - before;
-      notifyXp(gain > 0 ? `+200 kcal burned • +${gain} XP` : '+200 kcal burned');
+      notifyXp(
+        gain > 0 ? `+200 kcal burned • +${gain} XP` : '+200 kcal burned',
+        e.currentTarget,
+        gain > 0 ? `+${gain} XP` : '+200 kcal',
+        'warm'
+      );
     };
-    document.getElementById('quickLogKg').onclick = () => {
+    document.getElementById('quickLogKg').onclick = (e) => {
+      const btn = e.currentTarget;
       const ans = prompt('Weight (kg):', String(store.goals.kg || 78));
       if (ans === null) return;
       const val = parseFloat(ans);
@@ -934,61 +1699,77 @@
       store.goals.kg = Number(val.toFixed(1));
       getDay().bonusXp = Number(getDay().bonusXp || 0) + 15;
       saveStore(); renderAll();
-      notifyXp(`Weight ${store.goals.kg} kg • +15 XP`);
+      notifyXp(`Weight ${store.goals.kg} kg • +15 XP`, btn, '+15 XP');
     };
 
-    function addSpend(amt) {
+    function addSpend(amt, btn) {
       const d = getDay();
       d.cad = Number((Number(d.cad || 0) + amt).toFixed(2));
       d.zeroSpendLocked = false;
       d.summary = buildSummary(d);
       saveStore(); renderAll();
+      haptic(8);
+      if (btn) floatXp(btn, `+$${amt}`, 'warm');
       showToast(`+$${amt} CAD logged`);
     }
-    document.getElementById('btnZeroSpend').onclick = () => {
+    document.getElementById('btnZeroSpend').onclick = (e) => {
       const d = getDay();
       if (Number(d.cad || 0) > 0) { showToast('Already spent today'); return; }
       if (d.zeroSpendLocked) { showToast('Zero-Spend already locked'); return; }
       d.zeroSpendLocked = true;
       d.summary = buildSummary(d);
       saveStore(); renderAll();
-      notifyXp('Zero-Spend Day • +65 XP');
+      burstSparks(e.currentTarget, 14);
+      notifyXp('Zero-Spend Day • +65 XP', e.currentTarget, '+65 XP', 'warm');
     };
-    document.getElementById('btnSpend5').onclick = () => addSpend(5);
-    document.getElementById('btnSpend15').onclick = () => addSpend(15);
-    document.getElementById('btnSpendCustom').onclick = () => {
+    document.getElementById('btnSpend5').onclick = (e) => addSpend(5, e.currentTarget);
+    document.getElementById('btnSpend15').onclick = (e) => addSpend(15, e.currentTarget);
+    document.getElementById('btnSpendCustom').onclick = (e) => {
+      const btn = e.currentTarget;
       const ans = prompt('Amount (CAD):', '10');
       if (ans === null) return;
       const val = parseFloat(ans);
       if (isNaN(val) || val <= 0) return;
-      addSpend(val);
+      addSpend(val, btn);
     };
 
     document.getElementById('spendToggle').onclick = () => {
+      haptic(8);
+      const trigger = document.getElementById('spendToggle');
       const panel = document.getElementById('spendGraphPanel');
-      const open = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !open);
-      document.getElementById('spendStatusTag').textContent = open ? 'Hide graph ▴' : 'Tap for graph ▾';
+      const open = !panel.classList.contains('open');
+      panel.classList.toggle('open', open);
+      trigger.classList.toggle('expanded', open);
+      document.getElementById('spendStatusTag').innerHTML = `${open ? 'Hide graph' : 'Tap for graph'} <span class="chev">▾</span>`;
       if (open) renderSpendGraph();
     };
 
-    // Collapsible Check-in Tabs
+    // Smooth Collapsible Check-in Tabs
     let activeTab = null;
     document.querySelectorAll('.flow-tab').forEach((btn) => {
       btn.onclick = () => {
+        haptic(8);
         const t = btn.dataset.tab;
         activeTab = (activeTab === t) ? null : t;
         document.querySelectorAll('.flow-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
         ['morning', 'noon', 'night', 'journal'].forEach((name) => {
-          document.getElementById('tab-' + name).classList.toggle('hidden', name !== activeTab);
+          document.getElementById('tab-' + name).classList.toggle('open', name === activeTab);
         });
         document.getElementById('checkinHint').textContent = activeTab ? 'Tap again to minimize' : 'Tap one to open';
       };
     });
 
-    document.getElementById('saveMorningBtn').onclick = () => {
+    function checkAllFourCelebrate(wasAllFour, btn) {
+      if (!wasAllFour && hasAllFourCheckins(getDay())) {
+        burstSparks(btn, 18);
+        setTimeout(() => showToast('🌟 All 4 Check-ins Complete! +40 XP Bonus!'), 750);
+      }
+    }
+
+    document.getElementById('saveMorningBtn').onclick = (e) => {
       const d = getDay();
       const first = !d.morningDone;
+      const wasAllFour = hasAllFourCheckins(d);
       d.morningBother = document.getElementById('morningBother').value.trim();
       d.grats = ['grat1', 'grat2', 'grat3'].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
       const prevDone = {};
@@ -999,48 +1780,65 @@
       saveStore();
       const box = document.getElementById('inspireBox');
       box.textContent = '✨ ' + QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      box.classList.remove('show');
+      void box.offsetWidth;
       box.classList.add('show');
       renderNightPlans();
       renderAll();
-      notifyXp(first ? 'Morning logged • +30 XP' : 'Morning already logged today');
+      notifyXp(first ? 'Morning logged • +30 XP' : 'Morning already logged today', e.currentTarget, first ? '+30 XP' : '');
+      checkAllFourCelebrate(wasAllFour, e.currentTarget);
     };
 
-    document.getElementById('saveNoonBtn').onclick = () => {
+    document.getElementById('saveNoonBtn').onclick = (e) => {
       const d = getDay();
       const first = !d.noonDone;
+      const wasAllFour = hasAllFourCheckins(d);
       d.noonNote = document.getElementById('noonNote').value.trim();
       d.noonDone = true;
       d.summary = buildSummary(d);
       saveStore(); renderAll();
-      notifyXp(first ? 'Noon logged • +15 XP' : 'Noon already logged today');
+      notifyXp(first ? 'Noon logged • +15 XP' : 'Noon already logged today', e.currentTarget, first ? '+15 XP' : '');
+      checkAllFourCelebrate(wasAllFour, e.currentTarget);
     };
 
-    document.getElementById('saveNightBtn').onclick = () => {
+    document.getElementById('saveNightBtn').onclick = (e) => {
       const d = getDay();
       const first = !d.nightDone;
+      const wasAllFour = hasAllFourCheckins(d);
       d.nightBother = document.getElementById('nightBother').value.trim();
       d.nightGood = document.getElementById('nightGood').value.trim();
       d.whyNot = document.getElementById('nightWhyNot').value.trim();
       d.nightDone = true;
       d.summary = buildSummary(d);
       saveStore(); renderAll();
-      notifyXp(first ? 'Night logged • +30 XP' : 'Night already logged today');
+      notifyXp(first ? 'Night logged • +30 XP' : 'Night already logged today', e.currentTarget, first ? '+30 XP' : '');
+      checkAllFourCelebrate(wasAllFour, e.currentTarget);
     };
 
-    document.getElementById('saveJournalBtn').onclick = () => {
+    document.getElementById('saveJournalBtn').onclick = (e) => {
       const d = getDay();
       const txt = document.getElementById('freeJournal').value.trim();
       const first = !d.journalDone && txt.length > 0;
+      const wasAllFour = hasAllFourCheckins(d);
       d.freeJournal = txt;
       d.journalDone = txt.length > 0;
       d.summary = buildSummary(d);
-      saveStore(store); renderAll();
-      notifyXp(first ? 'Journal logged • +10 XP' : 'Journal saved');
+      saveStore(); renderAll();
+      notifyXp(first ? 'Journal logged • +10 XP' : 'Journal saved', e.currentTarget, first ? '+10 XP' : '');
+      checkAllFourCelebrate(wasAllFour, e.currentTarget);
     };
+
+    // Tap-backdrop-to-close helper for all modals
+    document.querySelectorAll('.modal-bg').forEach((bg) => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg) bg.classList.remove('open');
+      });
+    });
 
     // Health Modal
     const healthModal = document.getElementById('healthModal');
     function openHealthModal(title) {
+      haptic(8);
       const d = getDay();
       document.getElementById('healthModalTitle').textContent = title || 'Log Calories & Distance';
       document.getElementById('inputBurn').value = d.calBurn || '';
@@ -1050,6 +1848,7 @@
       healthModal.classList.add('open');
     }
     document.getElementById('editHealthBtn').onclick = () => openHealthModal('Edit Calories, km & kg');
+
     function setGarminStatus(msg, isError) {
       const live = document.getElementById('garminLiveStatus');
       const setup = document.getElementById('garminSetupStatus');
@@ -1066,6 +1865,9 @@
 
     async function syncFromGarminFunction() {
       const key = (store.garminKey || '').trim();
+      const qBtn = document.getElementById('quickGarminBtn');
+      if (qBtn) qBtn.classList.add('syncing');
+      haptic(10);
       setGarminStatus('⌚ Syncing with Garmin Connect...', false);
       showToast('⌚ Syncing Garmin...');
       try {
@@ -1089,7 +1891,7 @@
           const got = [];
           if (data.calBurn !== null && data.calBurn !== undefined) { d.calBurn = Number(data.calBurn); got.push(`${d.calBurn} kcal out`); }
           if (data.calIn !== null && data.calIn !== undefined) { d.calIn = Number(data.calIn); got.push(`${d.calIn} kcal in`); }
-          if (data.km !== null && data.km !== undefined && data.km > 0) { d.km = Number(data.km); got.push(`${d.km} km`); }
+          if (data.km !== null && data.km !== undefined && data.km > 0) { d.km = Number(data.km); got.push(`${data.km} km`); }
           if (data.kg !== null && data.kg !== undefined && data.kg > 0) { store.goals.kg = Number(data.kg); got.push(`${data.kg} kg`); }
           saveStore();
           renderAll();
@@ -1098,7 +1900,7 @@
             ? `⌚ Synced: ${got.join(' • ')}`
             : '⌚ Connected to Garmin, but no calories or weight logged for today yet.';
           setGarminStatus(summaryMsg, false);
-          notifyXp(gain > 0 ? `⌚ Garmin synced • +${gain} XP` : summaryMsg);
+          notifyXp(gain > 0 ? `⌚ Garmin synced • +${gain} XP` : summaryMsg, qBtn, gain > 0 ? `+${gain} XP` : '');
           return;
         }
         const errMsg = (data && data.error) ? `⌚ ${data.error}` : '⌚ Garmin sync failed. Check your Personal API Key in Setup.';
@@ -1107,6 +1909,8 @@
       } catch (e) {
         setGarminStatus('⌚ Could not reach Netlify sync server. Check your internet connection.', true);
         showToast('Sync connection failed');
+      } finally {
+        if (qBtn) qBtn.classList.remove('syncing');
       }
     }
     document.getElementById('quickGarminBtn').onclick = syncFromGarminFunction;
@@ -1114,7 +1918,7 @@
     document.getElementById('pieInCard').onclick = () => openHealthModal('Log Calories In');
     document.getElementById('kmBarCard').onclick = () => openHealthModal('Log Distance & Weight');
     document.getElementById('closeHealthBtn').onclick = () => healthModal.classList.remove('open');
-    document.getElementById('saveHealthBtn').onclick = () => {
+    document.getElementById('saveHealthBtn').onclick = (e) => {
       const d = getDay();
       const before = calcDayXP(d);
       if (document.getElementById('inputBurn').value !== '') d.calBurn = Number(document.getElementById('inputBurn').value) || 0;
@@ -1126,7 +1930,7 @@
       saveStore(); renderAll();
       healthModal.classList.remove('open');
       const gain = calcDayXP(d) - before;
-      notifyXp(gain > 0 ? `Saved • +${gain} XP` : 'Saved');
+      notifyXp(gain > 0 ? `Saved • +${gain} XP` : 'Saved', e.currentTarget, gain > 0 ? `+${gain} XP` : '');
     };
 
     // Trends
@@ -1154,21 +1958,33 @@
       }));
       const line = smoothPath(coords);
       const area = `${line} L ${coords[coords.length - 1].x.toFixed(1)} ${(h - pad).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(h - pad).toFixed(1)} Z`;
-      const col = trendMetric === 'cad' ? '#fbbf24' : '#34d399';
-      svg.innerHTML = `<defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.34"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#trG)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+      const colors = { xp: '#34d399', cad: '#fbbf24', pushups: '#a78bfa', happiness: '#fb7185', km: '#38bdf8' };
+      const col = colors[trendMetric] || '#34d399';
+      const dots = trendDays <= 7
+        ? coords.map((c, idx) => `<circle class="chart-dot" style="animation-delay:${0.16 + idx * 0.05}s" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${col}"/>`).join('')
+        : `<circle class="chart-dot" style="animation-delay:0.45s" cx="${coords[coords.length - 1].x.toFixed(1)}" cy="${coords[coords.length - 1].y.toFixed(1)}" r="4.5" fill="${col}"/>`;
+
+      svg.innerHTML = `
+        <defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.34"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <path class="chart-area-fade" d="${area}" fill="url(#trG)"/>
+        <path id="trendLinePath" d="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>
+        ${dots}
+      `;
+      animateSvgLine(document.getElementById('trendLinePath'));
       document.getElementById('chartStartLabel').textContent = `${trendDays} days ago`;
       document.getElementById('chartAvgLabel').textContent = `Avg: ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}`;
     }
-    document.getElementById('range7').onclick = (e) => { trendDays = 7; e.target.classList.add('active'); document.getElementById('range30').classList.remove('active'); renderTrendChart(); };
-    document.getElementById('range30').onclick = (e) => { trendDays = 30; e.target.classList.add('active'); document.getElementById('range7').classList.remove('active'); renderTrendChart(); };
+    document.getElementById('range7').onclick = (e) => { haptic(8); trendDays = 7; e.target.classList.add('active'); document.getElementById('range30').classList.remove('active'); renderTrendChart(); };
+    document.getElementById('range30').onclick = (e) => { haptic(8); trendDays = 30; e.target.classList.add('active'); document.getElementById('range7').classList.remove('active'); renderTrendChart(); };
     document.querySelectorAll('[data-metric]').forEach((b) => {
-      b.onclick = () => { document.querySelectorAll('[data-metric]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); trendMetric = b.dataset.metric; renderTrendChart(); };
+      b.onclick = () => { haptic(8); document.querySelectorAll('[data-metric]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); trendMetric = b.dataset.metric; renderTrendChart(); };
     });
 
     // Journal History & Detail Modal
     const journalModal = document.getElementById('journalModal');
     document.getElementById('closeJournalBtn').onclick = () => journalModal.classList.remove('open');
     function openDayDetail(k) {
+      haptic(8);
       const d = store.days[k];
       if (!d) return;
       document.getElementById('journalModalTitle').textContent = `${k} • +${calcDayXP(d)} XP`;
@@ -1201,9 +2017,10 @@
       document.getElementById('summaryCount').textContent = `${list.length} day${list.length === 1 ? '' : 's'}`;
       if (!list.length) { box.innerHTML = `<p class="note-tiny">No logs yet.</p>`; return; }
       box.innerHTML = '';
-      list.forEach(([k, d]) => {
+      list.forEach(([k, d], idx) => {
         const card = document.createElement('div');
         card.className = 'summary-item';
+        card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
         card.innerHTML = `<div class="summary-head"><span>${esc(k)}</span><span class="summary-xp">+${calcDayXP(d)} XP</span></div><p class="summary-body">${esc(d.summary || buildSummary(d))}</p><span class="summary-tap">Tap to view ›</span>`;
         card.onclick = () => openDayDetail(k);
         box.appendChild(card);
@@ -1222,6 +2039,7 @@
     document.getElementById('garminApiKey').value = store.garminKey || '';
 
     document.getElementById('saveGoalsBtn').onclick = () => {
+      haptic(10);
       store.goals.cad = Math.max(1, Number(document.getElementById('goalCad').value || 35));
       store.goals.burn = Math.max(1, Number(document.getElementById('goalBurn').value || 600));
       store.goals.in = Math.max(1, Number(document.getElementById('goalIn').value || 2200));
@@ -1233,6 +2051,7 @@
 
     document.getElementById('testGarminSyncBtn').onclick = syncFromGarminFunction;
     document.getElementById('saveGarminBtn').onclick = () => {
+      haptic(10);
       store.garminKey = document.getElementById('garminApiKey').value.trim();
       saveStore();
       showToast('Garmin key saved');
@@ -1259,6 +2078,7 @@
     const resetInput = document.getElementById('resetConfirmInput');
     const confirmReset = document.getElementById('confirmResetBtn');
     document.getElementById('openResetModalBtn').onclick = () => {
+      haptic(10);
       resetInput.value = '';
       confirmReset.disabled = true;
       resetModal.classList.add('open');
@@ -1269,7 +2089,12 @@
       if (resetInput.value.trim().toUpperCase() !== 'RESET') return;
       store.days = {};
       prevLevel = 1;
+      prevTotalXp = 0;
       saveStore();
+      hydrateTodayInputs();
+      renderMoods('morningMoodRow', getDay().morningMood, (v) => { getDay().morningMood = v; });
+      renderMoods('nightMoodRow', getDay().nightMood, (v) => { getDay().nightMood = v; });
+      renderNightPlans();
       renderAll();
       renderSummaries();
       renderTrendChart();
@@ -1284,6 +2109,7 @@
     const nh = document.getElementById('nightHappy');
     nh.oninput = () => { getDay().nightHappy = Number(nh.value); document.getElementById('nightHappyVal').textContent = `${nh.value}/10`; saveStore(); };
 
+    hydrateTodayInputs();
     renderMoods('morningMoodRow', getDay().morningMood, (v) => { getDay().morningMood = v; });
     renderMoods('nightMoodRow', getDay().nightMood, (v) => { getDay().nightMood = v; });
     renderNightPlans();
