@@ -293,6 +293,7 @@
             <button type="button" class="btn-ghost" id="editHealthBtn">Edit All</button>
           </div>
         </div>
+        <div class="note-tiny" id="garminLiveStatus" style="margin: -4px 0 10px; display:none;"></div>
         <div class="pies-grid">
           <div class="pie-card" id="pieBurnCard">
             <svg class="pie-svg" viewBox="0 0 100 100">
@@ -507,6 +508,7 @@
           <button type="button" class="btn-ghost" style="flex:1;" id="saveGarminBtn">Save Key</button>
           <button type="button" class="btn-primary" style="flex:1; margin-top:0;" id="testGarminSyncBtn">Sync Garmin Now</button>
         </div>
+        <p class="note-tiny" id="garminSetupStatus" style="margin-top:8px;"></p>
       </div>
 
       <div class="section">
@@ -1048,8 +1050,23 @@
       healthModal.classList.add('open');
     }
     document.getElementById('editHealthBtn').onclick = () => openHealthModal('Edit Calories, km & kg');
+    function setGarminStatus(msg, isError) {
+      const live = document.getElementById('garminLiveStatus');
+      const setup = document.getElementById('garminSetupStatus');
+      if (live) {
+        live.textContent = msg;
+        live.style.display = 'block';
+        live.style.color = isError ? 'var(--rose)' : 'var(--accent-2)';
+      }
+      if (setup) {
+        setup.textContent = msg;
+        setup.style.color = isError ? 'var(--rose)' : 'var(--accent-2)';
+      }
+    }
+
     async function syncFromGarminFunction() {
       const key = (store.garminKey || '').trim();
+      setGarminStatus('⌚ Syncing with Garmin Connect...', false);
       showToast('⌚ Syncing Garmin...');
       try {
         const res = await fetch('/.netlify/functions/garmin', {
@@ -1060,24 +1077,36 @@
           },
           body: JSON.stringify({ date: todayKey(), apiKey: key })
         });
+        if (res.status === 404) {
+          setGarminStatus('⌚ Sync server not live yet (make sure the netlify folder is on GitHub).', true);
+          showToast('Sync server missing');
+          return;
+        }
         const data = await res.json().catch(() => null);
         if (res.ok && data && data.ok) {
           const d = getDay();
           const before = calcDayXP(d);
-          if (data.calBurn !== null && data.calBurn !== undefined) d.calBurn = Number(data.calBurn);
-          if (data.calIn !== null && data.calIn !== undefined) d.calIn = Number(data.calIn);
-          if (data.km !== null && data.km !== undefined && data.km > 0) d.km = Number(data.km);
-          if (data.kg !== null && data.kg !== undefined && data.kg > 0) store.goals.kg = Number(data.kg);
+          const got = [];
+          if (data.calBurn !== null && data.calBurn !== undefined) { d.calBurn = Number(data.calBurn); got.push(`${d.calBurn} kcal out`); }
+          if (data.calIn !== null && data.calIn !== undefined) { d.calIn = Number(data.calIn); got.push(`${d.calIn} kcal in`); }
+          if (data.km !== null && data.km !== undefined && data.km > 0) { d.km = Number(data.km); got.push(`${d.km} km`); }
+          if (data.kg !== null && data.kg !== undefined && data.kg > 0) { store.goals.kg = Number(data.kg); got.push(`${data.kg} kg`); }
           saveStore();
           renderAll();
           const gain = calcDayXP(d) - before;
-          notifyXp(gain > 0 ? `⌚ Garmin synced • +${gain} XP` : '⌚ Garmin synced!');
+          const summaryMsg = got.length
+            ? `⌚ Synced: ${got.join(' • ')}`
+            : '⌚ Connected to Garmin, but no calories or weight logged for today yet.';
+          setGarminStatus(summaryMsg, false);
+          notifyXp(gain > 0 ? `⌚ Garmin synced • +${gain} XP` : summaryMsg);
           return;
         }
-        const errMsg = (data && data.error) ? data.error : 'Enter values manually';
-        openHealthModal(`⌚ ${errMsg}`);
+        const errMsg = (data && data.error) ? `⌚ ${data.error}` : '⌚ Garmin sync failed. Check your Personal API Key in Setup.';
+        setGarminStatus(errMsg, true);
+        showToast('Garmin sync failed');
       } catch (e) {
-        openHealthModal('⌚ Offline or local — enter Garmin values');
+        setGarminStatus('⌚ Could not reach Netlify sync server. Check your internet connection.', true);
+        showToast('Sync connection failed');
       }
     }
     document.getElementById('quickGarminBtn').onclick = syncFromGarminFunction;
