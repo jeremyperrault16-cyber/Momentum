@@ -1,6 +1,3 @@
-// Netlify Function: netlify/functions/garmin.mjs
-// Uses official Garmin Connect Personal API endpoints (personal.connectapi.garmin.com)
-
 let cachedToken = "";
 let cachedTokenExp = 0;
 let cachedKeyHash = "";
@@ -15,18 +12,28 @@ async function getAccessToken(apiKey, forceRefresh = false) {
       method: "POST",
       headers: {
         Authorization: `ApiKey ${apiKey}`,
-        Accept: "application/json"
+        Accept: "*/*"
       }
     }
   );
+  const rawTok = (await tokRes.text().catch(() => "")).trim();
   if (!tokRes.ok) {
-    const txt = await tokRes.text().catch(() => "");
-    return { error: `Garmin rejected your key (code ${tokRes.status}). Make sure you pasted your Personal API Key.`, detail: txt.slice(0, 200), status: tokRes.status };
+    return {
+      error: `Garmin returned code ${tokRes.status}. ${rawTok.slice(0, 140)}`.trim(),
+      status: tokRes.status
+    };
   }
-  const tokJson = await tokRes.json().catch(() => ({}));
-  const token = tokJson.access_token || tokJson.token || "";
+  let token = "";
+  if (rawTok.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(rawTok);
+      token = parsed.access_token || parsed.token || "";
+    } catch {}
+  } else {
+    token = rawTok.replace(/^"|"$/g, "");
+  }
   if (!token) {
-    return { error: "Garmin did not return an access token.", status: 502 };
+    return { error: "Garmin did not return a login token.", status: 502 };
   }
   cachedToken = token;
   cachedKeyHash = apiKey;
@@ -103,16 +110,12 @@ export default async (req) => {
   try {
     const url = new URL(req.url);
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
-    const apiKey = (
-      req.headers.get("x-garmin-key") ||
-      body.apiKey ||
-      process.env.GARMIN_PERSONAL_API_KEY ||
-      ""
-    ).trim();
+    const envKey = typeof Netlify !== "undefined" && Netlify.env ? (Netlify.env.get("GARMIN_PERSONAL_API_KEY") || "") : "";
+    const apiKey = (req.headers.get("x-garmin-key") || body.apiKey || envKey).trim();
 
     if (!apiKey) {
       return new Response(
-        JSON.stringify({ ok: false, error: "No Garmin key saved yet. Paste your Personal API Key in Setup first." }),
+        JSON.stringify({ ok: false, error: "No Garmin key saved yet. Paste your key in Setup first." }),
         { status: 400, headers }
       );
     }
@@ -122,10 +125,9 @@ export default async (req) => {
 
     let tok = await getAccessToken(apiKey, false);
     if (tok.error) {
-      return new Response(JSON.stringify({ ok: false, error: tok.error, detail: tok.detail }), { status: 502, headers });
+      return new Response(JSON.stringify({ ok: false, error: tok.error }), { status: 502, headers });
     }
 
-    // Daily Summary (v1 daily with calendarDate, fallback to v2 dailysummaries)
     let sumRes = await garminGet(`/usersummary-service/usersummary/daily?calendarDate=${date}`, tok.token);
     if (sumRes.status === 401) {
       tok = await getAccessToken(apiKey, true);
@@ -136,7 +138,6 @@ export default async (req) => {
       sumRes = await garminGet(`/usersummary-service/v2/dailysummaries?startDate=${date}&endDate=${date}`, tok.token);
     }
 
-    // Weight (last 30 days so latest weigh-in is always found) & Nutrition food logs
     const [weightRangeRes, foodRes] = await Promise.all([
       garminGet(`/weight-service/weight/range/${from30}/${date}`, tok.token),
       garminGet(`/nutrition-service/food/logs/${date}`, tok.token)
@@ -171,19 +172,7 @@ export default async (req) => {
     const kg = extractWeightKg(weightData);
 
     return new Response(
-      JSON.stringify({
-        ok: true,
-        date,
-        calBurn,
-        calIn,
-        km,
-        kg,
-        statusCodes: {
-          summary: sumRes.status,
-          weight: weightRangeRes.status,
-          nutrition: foodRes.status
-        }
-      }),
+      JSON.stringify({ ok: true, date, calBurn, calIn, km, kg }),
       { status: 200, headers }
     );
   } catch (err) {
@@ -193,3 +182,5 @@ export default async (req) => {
     );
   }
 };
+
+export const config = { path: "/.netlify/functions/garmin" };
