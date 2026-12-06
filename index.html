@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Momentum</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-soft: #101726;
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-strong: rgba(255, 255, 255, 0.10);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warm: #fbbf24;
+      --rose: #fb7185;
+      --purple: #a78bfa;
+      --border: rgba(255, 255, 255, 0.08);
+      --track: rgba(255, 255, 255, 0.09);
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fc;
+      --bg-soft: #ffffff;
+      --surface: rgba(15, 23, 42, 0.05);
+      --surface-strong: rgba(15, 23, 42, 0.09);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #059669;
+      --warm: #d97706;
+      --rose: #e11d48;
+      --purple: #7c3aed;
+      --border: rgba(15, 23, 42, 0.09);
+      --track: rgba(15, 23, 42, 0.09);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(52, 211, 153, 0.11), transparent 45%),
+        radial-gradient(circle at 90% 18%, rgba(56, 189, 248, 0.10), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 16px 96px;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .brand h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      border: 0; background: var(--surface); color: var(--text);
+      width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .hero {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 10px 0 18px; border-bottom: 1px solid var(--border);
+    }
+    .ring-wrap { position: relative; width: 174px; height: 174px; display: grid; place-items: center; }
+    .ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--track); stroke-width: 11; }
+    .ring-progress { fill: none; stroke: url(#gradHero); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-2); font-weight: 800; }
+    .ring-num { font-size: 44px; font-weight: 800; line-height: 1.05; }
+    .ring-xp { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .ring-life { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 2px; }
+
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 14px; text-align: center; }
+    .hero-stat strong { display: block; font-size: 15px; font-weight: 800; }
+    .hero-stat span { font-size: 11px; color: var(--muted); }
+    .hero-quote { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 8px 0; }
+
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #05111f; font-weight: 800; font-size: 13px;
+      padding: 10px 18px; border-radius: 999px; z-index: 100;
+      transition: transform 0.25s ease; pointer-events: none; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .section { padding: 16px 2px; border-bottom: 1px solid var(--border); }
+    .section:last-of-type { border-bottom: 0; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+    .sec-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sec-sub { font-size: 12px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
+    .lvl-badge { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface); padding: 2px 9px; border-radius: 999px; }
+
+    .quick-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .pill-btn {
+      border: 0; border-radius: 999px; padding: 9px 13px;
+      font-size: 12.5px; font-weight: 700; color: var(--text);
+      background: var(--surface); cursor: pointer;
+    }
+    .pill-btn:active { transform: scale(0.93); }
+    .pill-emerald { background: rgba(52, 211, 153, 0.17); color: var(--accent-2); }
+    .pill-cyan { background: rgba(56, 189, 248, 0.17); color: var(--accent); }
+    .pill-amber { background: rgba(251, 191, 36, 0.18); color: var(--warm); }
+    .pill-violet { background: rgba(167, 139, 250, 0.17); color: var(--purple); }
+    [data-theme="light"] .pill-amber { color: #b45309; }
+
+    .pies-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pie-card {
+      background: var(--surface); border-radius: 24px; padding: 14px 10px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer;
+    }
+    .pie-svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+    .pie-title { font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .pie-nums { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .bar-card { margin-top: 10px; background: var(--surface); padding: 12px 14px; border-radius: 20px; cursor: pointer; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 7px; gap: 8px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+
+    .spend-trigger { cursor: pointer; border-radius: 20px; padding: 8px 10px; margin: -4px -8px 4px; }
+    .spend-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    .spend-graph-panel { margin-top: 10px; padding: 12px; border-radius: 20px; background: var(--surface); }
+    .spend-chart-svg { width: 100%; height: 140px; display: block; }
+
+    .flow-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); padding: 5px; border-radius: 24px; }
+    .flow-tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 9px 4px; border-radius: 18px; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .flow-tab .tab-ico { font-size: 16px; }
+    .flow-tab.active { background: var(--text); color: var(--bg); }
+    .checkin-panel { margin-top: 12px; }
+
+    label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+    textarea, input[type="text"], input[type="number"], input[type="time"] {
+      width: 100%; border: 0; background: var(--surface); color: var(--text);
+      padding: 12px 14px; border-radius: 18px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    textarea { resize: vertical; min-height: 60px; }
+    textarea.journal-area { min-height: 140px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+
+    .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .mood-btn {
+      border: 0; background: var(--surface); color: var(--text);
+      padding: 9px 4px; border-radius: 18px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px;
+    }
+    .mood-btn .emoji { font-size: 19px; }
+    .mood-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #05111f; font-weight: 700; }
+
+    .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; background: var(--surface); padding: 10px 14px; border-radius: 18px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent-2); }
+    .slider-val { font-weight: 800; font-size: 15px; color: var(--accent-2); }
+
+    .btn-primary {
+      width: 100%; border: 0; margin-top: 12px; padding: 13px; border-radius: 999px;
+      font-size: 14px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #05111f; cursor: pointer;
+    }
+    .btn-ghost { border: 0; background: var(--surface); color: var(--text); padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-danger {
+      width: 100%; border: 0; margin-top: 10px; padding: 13px; border-radius: 999px;
+      font-size: 14px; font-weight: 700; background: rgba(251, 113, 133, 0.16); color: var(--rose); cursor: pointer;
+    }
+    .btn-danger.solid { background: var(--rose); color: #fff; }
+    .btn-danger:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .inspire-banner { margin-top: 12px; padding: 14px 16px; border-radius: 20px; background: rgba(167, 139, 250, 0.16); font-size: 13.5px; display: none; }
+    .inspire-banner.show { display: block; }
+
+    .plan-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); padding: 10px 14px; border-radius: 18px; }
+    .plan-item.done .plan-text { text-decoration: line-through; opacity: 0.65; }
+    .status-pill { border: 0; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--surface-strong); color: var(--text); }
+    .plan-item.done .status-pill { background: var(--accent-2); color: #05111f; }
+
+    .trend-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { border: 0; background: var(--surface); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .chip.active { background: var(--accent-2); color: #05111f; }
+    .chart-box { background: var(--surface); border-radius: 22px; padding: 12px; }
+    .chart-svg { width: 100%; height: 150px; display: block; }
+
+    .summary-item { background: var(--surface); border-radius: 20px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; }
+    .summary-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .summary-xp { color: var(--accent-2); font-weight: 700; }
+    .summary-body { font-size: 13px; margin: 0; }
+    .summary-tap { font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 6px; display: inline-block; }
+
+    .detail-block { background: var(--surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+    .detail-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+    .detail-text { font-size: 13.5px; line-height: 1.5; margin: 0; white-space: pre-wrap; }
+    .detail-list { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+
+    .bottom-nav {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 448px;
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; z-index: 20;
+    }
+    .nav-btn {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 9px 4px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .nav-btn.active { background: var(--surface-strong); color: var(--text); }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 480px; background: var(--bg-soft);
+      border-radius: 28px 28px 0 0; padding: 20px 20px 30px; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal h3 { margin: 0; font-size: 17px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hidden { display: none !important; }
+    .note-tiny { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="xpToast">+15 XP</div>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Momentum</h1>
+        <span id="todayLabel"></span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="notifBtn" title="Reminders">🔔</button>
+        <button type="button" class="icon-btn" id="themeBtn" title="Light / Dark">🌓</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="ring-wrap" id="heroRingWrap">
+        <svg class="ring-svg" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="gradHero" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="100" cy="100" r="84"/>
+          <circle class="ring-progress" id="levelArc" cx="100" cy="100" r="84" stroke-dasharray="527.79" stroke-dashoffset="527.79"/>
+        </svg>
+        <div class="ring-center">
+          <span class="ring-tag">Lifelong Level</span>
+          <span class="ring-num" id="levelNum">1</span>
+          <span class="ring-xp" id="levelXpText">0 / 250 XP</span>
+          <span class="ring-life" id="lifetimeXpText">0 Total XP</span>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat"><strong id="streakNum">🔥 0d</strong><span>Streak</span></div>
+        <div class="hero-stat"><strong id="todayXpNum" style="color:var(--accent-2);">+0 XP</strong><span>Today XP</span></div>
+        <div class="hero-stat"><strong id="topWeeklyKm">0.0 km</strong><span>7d Run</span></div>
+      </div>
+      <p class="hero-quote" id="heroQuote">Tap a quick key or open a check-in to earn XP today.</p>
+    </section>
+
+    <!-- TODAY VIEW -->
+    <div id="view-today">
+      <div class="section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="dot" style="background:var(--accent-2);"></span>Quick XP Keys</div>
+          <span class="sec-sub" id="quickBoostSummary">0 push-ups • 0m focus</span>
+        </div>
+        <div class="quick-row" style="margin-top:0;">
+          <button type="button" class="pill-btn pill-emerald" id="btnPushups">💪 10 Push-ups (+15 XP)</button>
+          <button type="button" class="pill-btn pill-violet" id="btnMentFocus">🧠 +15m Focus (+25 XP)</button>
+          <button type="button" class="pill-btn" id="btnDiscHold">🔥 Day Held (+30 XP)</button>
+          <button type="button" class="pill-btn" id="btnHardPush">⚡ Hard Push (+20 XP)</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="dot" style="background:var(--accent);"></span>Energy & Fitness</div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-ghost" id="quickGarminBtn">⌚ Garmin Sync</button>
+            <button type="button" class="btn-ghost" id="editHealthBtn">Edit All</button>
+          </div>
+        </div>
+        <div class="pies-grid">
+          <div class="pie-card" id="pieBurnCard">
+            <svg class="pie-svg" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="14"/>
+              <circle id="burnArc" cx="50" cy="50" r="38" fill="none" stroke="#fbbf24" stroke-width="14" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+            </svg>
+            <div class="pie-title" id="burnPct">0% Burned</div>
+            <div class="pie-nums" id="burnNums">0 / 600 kcal</div>
+          </div>
+          <div class="pie-card" id="pieInCard">
+            <svg class="pie-svg" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="var(--track)" stroke-width="14"/>
+              <circle id="inArc" cx="50" cy="50" r="38" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+            </svg>
+            <div class="pie-title" id="inPct">0% Cal In</div>
+            <div class="pie-nums" id="inNums">0 / 2200 kcal</div>
+          </div>
+        </div>
+        <div class="bar-card" id="kmBarCard">
+          <div class="bar-top">
+            <span id="kmTodayWeight">🏃 0.0 km today • 78.0 kg</span>
+            <span id="kmLabel">0.0 / 30 km</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="kmFill" style="width:0%; background:linear-gradient(90deg, #0284c7, #38bdf8);"></div></div>
+        </div>
+        <div class="quick-row">
+          <button type="button" class="pill-btn pill-cyan" id="quickKm5">+5 km (+50 XP)</button>
+          <button type="button" class="pill-btn" id="quickBurn200">+200 kcal Burn</button>
+          <button type="button" class="pill-btn" id="quickLogKg">Log kg (+15 XP)</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="spend-trigger" id="spendToggle">
+          <div class="sec-head" style="margin-bottom:6px;">
+            <div class="sec-title">
+              <span class="dot" style="background:var(--warm);"></span>
+              CAD Spending
+              <span class="lvl-badge" id="spendStreakBadge">🔥 0d</span>
+            </div>
+            <span class="sec-sub" id="spendStatusTag">Tap for graph ▾</span>
+          </div>
+          <div class="spend-meta">
+            <span id="cadNote">$0 CAD / $35 CAD limit</span>
+            <span id="cadPctText">0%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="cadBar" style="width:0%; background:linear-gradient(90deg, #f59e0b, #fde68a);"></div></div>
+        </div>
+        <div class="spend-graph-panel hidden" id="spendGraphPanel">
+          <svg class="spend-chart-svg" id="spendChartSvg" viewBox="0 0 360 140"></svg>
+          <div class="note-tiny" id="spendGraphSummary" style="margin-top:4px;">7-day CAD spending trend</div>
+        </div>
+        <div class="quick-row">
+          <button type="button" class="pill-btn pill-amber" id="btnZeroSpend">Zero-Spend Day (+65 XP)</button>
+          <button type="button" class="pill-btn" id="btnSpend5">+$5</button>
+          <button type="button" class="pill-btn" id="btnSpend15">+$15</button>
+          <button type="button" class="pill-btn" id="btnSpendCustom">+ CAD</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-head">
+          <div class="sec-title">✍️ Daily Check-in</div>
+          <span class="sec-sub" id="checkinHint">Tap one to open</span>
+        </div>
+        <div class="flow-tabs">
+          <button type="button" class="flow-tab" data-tab="morning"><span class="tab-ico">☀️</span>Morning</button>
+          <button type="button" class="flow-tab" data-tab="noon"><span class="tab-ico">🌤️</span>Noon</button>
+          <button type="button" class="flow-tab" data-tab="night"><span class="tab-ico">🌙</span>Night</button>
+          <button type="button" class="flow-tab" data-tab="journal"><span class="tab-ico">📝</span>Journal</button>
+        </div>
+
+        <div id="tab-morning" class="checkin-panel hidden">
+          <label class="field-label">Morning Mood</label>
+          <div class="mood-row" id="morningMoodRow"></div>
+          <div class="slider-row">
+            <span style="font-size:12px;color:var(--muted)">Happiness</span>
+            <input type="range" id="morningHappy" min="1" max="10" value="7" />
+            <span class="slider-val" id="morningHappyVal">7/10</span>
+          </div>
+          <label class="field-label">What's bothering you this morning?</label>
+          <textarea id="morningBother" placeholder="Write it down..."></textarea>
+          <label class="field-label">3 things you're grateful for</label>
+          <div class="stack">
+            <input type="text" id="grat1" placeholder="1. Grateful for..." />
+            <input type="text" id="grat2" placeholder="2. Grateful for..." />
+            <input type="text" id="grat3" placeholder="3. Grateful for..." />
+          </div>
+          <label class="field-label">Up to 5 things for today</label>
+          <div class="stack">
+            <input type="text" id="plan1" placeholder="1. Focus item" />
+            <input type="text" id="plan2" placeholder="2. Focus item" />
+            <input type="text" id="plan3" placeholder="3. Focus item" />
+            <input type="text" id="plan4" placeholder="4. Optional" />
+            <input type="text" id="plan5" placeholder="5. Optional" />
+          </div>
+          <button type="button" class="btn-primary" id="saveMorningBtn">Save Morning (+30 XP)</button>
+          <div class="inspire-banner" id="inspireBox"></div>
+        </div>
+
+        <div id="tab-noon" class="checkin-panel hidden">
+          <label class="field-label">Midday Appreciation</label>
+          <textarea id="noonNote" placeholder="One thing you appreciate right now..."></textarea>
+          <button type="button" class="btn-primary" id="saveNoonBtn">Save Noon Pause (+15 XP)</button>
+        </div>
+
+        <div id="tab-night" class="checkin-panel hidden">
+          <label class="field-label">Evening Mood</label>
+          <div class="mood-row" id="nightMoodRow"></div>
+          <div class="slider-row">
+            <span style="font-size:12px;color:var(--muted)">Happiness</span>
+            <input type="range" id="nightHappy" min="1" max="10" value="7" />
+            <span class="slider-val" id="nightHappyVal">7/10</span>
+          </div>
+          <label class="field-label">What bothered you today?</label>
+          <textarea id="nightBother" placeholder="Let it out..."></textarea>
+          <label class="field-label">What was good today?</label>
+          <textarea id="nightGood" placeholder="Good moments today..."></textarea>
+          <label class="field-label">Today's Things (+10 XP each)</label>
+          <div class="stack" id="nightPlanList"></div>
+          <div id="whyNotWrap" class="hidden">
+            <label class="field-label">Why didn't some happen? (No judgment)</label>
+            <textarea id="nightWhyNot" placeholder="Optional note..."></textarea>
+          </div>
+          <button type="button" class="btn-primary" id="saveNightBtn">Finish Day & Save Summary (+30 XP)</button>
+        </div>
+
+        <div id="tab-journal" class="checkin-panel hidden">
+          <label class="field-label">Extra Journal</label>
+          <textarea id="freeJournal" class="journal-area" placeholder="Anything else you want to write today..."></textarea>
+          <button type="button" class="btn-primary" id="saveJournalBtn">Save Journal (+10 XP)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRENDS VIEW -->
+    <div id="view-trends" class="hidden">
+      <div class="section">
+        <div class="sec-head">
+          <div class="sec-title">📈 Trends</div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="chip active" id="range7">7d</button>
+            <button type="button" class="chip" id="range30">30d</button>
+          </div>
+        </div>
+        <div class="trend-controls">
+          <button type="button" class="chip active" data-metric="xp">Daily XP</button>
+          <button type="button" class="chip" data-metric="cad">CAD Spent</button>
+          <button type="button" class="chip" data-metric="pushups">Push-ups</button>
+          <button type="button" class="chip" data-metric="happiness">Happiness</button>
+          <button type="button" class="chip" data-metric="km">Distance (km)</button>
+        </div>
+        <div class="chart-box">
+          <svg class="chart-svg" id="trendSvg" viewBox="0 0 360 150"></svg>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px;">
+            <span id="chartStartLabel">7 days ago</span>
+            <span id="chartAvgLabel">Avg: —</span>
+            <span>Today</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL HISTORY VIEW -->
+    <div id="view-summaries" class="hidden">
+      <div class="section">
+        <div class="sec-head">
+          <div class="sec-title">📖 Daily Journal</div>
+          <span class="sec-sub" id="summaryCount">0 days</span>
+        </div>
+        <div id="summariesList"></div>
+      </div>
+    </div>
+
+    <!-- SETUP VIEW -->
+    <div id="view-settings" class="hidden">
+      <div class="section">
+        <div class="sec-head"><div class="sec-title">🔔 Reminders</div></div>
+        <div class="row-2">
+          <div><label class="field-label">Morning</label><input type="time" id="timeMorning" value="07:30"></div>
+          <div><label class="field-label">Noon</label><input type="time" id="timeNoon" value="12:00"></div>
+        </div>
+        <label class="field-label">Night</label>
+        <input type="time" id="timeNight" value="21:00">
+        <div class="quick-row">
+          <button type="button" class="btn-primary" style="flex:1;" id="enableNotifBtn">Enable Alerts</button>
+          <button type="button" class="btn-ghost" id="testNotifBtn">Test Alert</button>
+        </div>
+        <p class="note-tiny" id="notifStatus">Alerts run while installed on Android.</p>
+      </div>
+
+      <div class="section">
+        <div class="sec-head"><div class="sec-title">🎯 Metric & CAD Goals</div></div>
+        <div class="row-2">
+          <div><label class="field-label">Daily Budget (CAD)</label><input type="number" id="goalCad" value="35"></div>
+          <div><label class="field-label">Body Weight (kg)</label><input type="number" step="0.1" id="userKg" value="78"></div>
+        </div>
+        <div class="row-2">
+          <div><label class="field-label">Burn Goal (kcal)</label><input type="number" id="goalBurn" value="600"></div>
+          <div><label class="field-label">Intake Goal (kcal)</label><input type="number" id="goalIn" value="2200"></div>
+        </div>
+        <label class="field-label">Weekly Run Goal (km)</label>
+        <input type="number" id="goalKm" value="30">
+        <button type="button" class="btn-primary" id="saveGoalsBtn">Save Goals</button>
+      </div>
+
+      <div class="section">
+        <div class="sec-head"><div class="sec-title">⌚ Garmin Connect Sync</div></div>
+        <p class="note-tiny" style="margin-top:0;">Paste your Garmin Personal API Key below (or set <code>GARMIN_PERSONAL_API_KEY</code> in Netlify Environment Variables).</p>
+        <input type="text" id="garminApiKey" placeholder="Paste Garmin Personal API Key" />
+        <div class="quick-row">
+          <button type="button" class="btn-ghost" style="flex:1;" id="saveGarminBtn">Save Key</button>
+          <button type="button" class="btn-primary" style="flex:1; margin-top:0;" id="testGarminSyncBtn">Sync Garmin Now</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-head"><div class="sec-title">🔒 Reset Data</div></div>
+        <p class="note-tiny" style="margin-top:0;">Wipes all XP, streaks, spending, and journal logs back to Level 1.</p>
+        <button type="button" class="btn-danger" id="openResetModalBtn">Reset All Progress…</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-view="today"><span>✨</span>Today</button>
+    <button type="button" class="nav-btn" data-view="trends"><span>📈</span>Trends</button>
+    <button type="button" class="nav-btn" data-view="summaries"><span>📖</span>Journal</button>
+    <button type="button" class="nav-btn" data-view="settings"><span>⚙️</span>Setup</button>
+  </nav>
+
+  <!-- Health / Garmin Modal -->
+  <div class="modal-bg" id="healthModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="healthModalTitle">Log Calories & Distance</h3>
+        <button type="button" class="btn-ghost" id="closeHealthBtn">Close</button>
+      </div>
+      <div class="row-2">
+        <div><label class="field-label">Calories Out (kcal)</label><input type="number" id="inputBurn" placeholder="e.g. 500"></div>
+        <div><label class="field-label">Calories In (kcal)</label><input type="number" id="inputIn" placeholder="e.g. 2000"></div>
+      </div>
+      <div class="row-2">
+        <div><label class="field-label">Distance (km)</label><input type="number" step="0.1" id="inputKm" placeholder="e.g. 5.0"></div>
+        <div><label class="field-label">Weight (kg)</label><input type="number" step="0.1" id="inputKg" placeholder="e.g. 78.0"></div>
+      </div>
+      <button type="button" class="btn-primary" id="saveHealthBtn">Save Values</button>
+    </div>
+  </div>
+
+  <!-- Journal Detail Modal -->
+  <div class="modal-bg" id="journalModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="journalModalTitle">Entry</h3>
+        <button type="button" class="btn-ghost" id="closeJournalBtn">Close</button>
+      </div>
+      <div id="journalModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Secure Reset Modal -->
+  <div class="modal-bg" id="resetModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Type RESET to Erase</h3>
+        <button type="button" class="btn-ghost" id="closeResetBtn">Cancel</button>
+      </div>
+      <p class="note-tiny" style="margin-top:0;">This clears all test XP, streaks, spending, and entries.</p>
+      <input type="text" id="resetConfirmInput" placeholder="Type RESET" autocomplete="off" />
+      <button type="button" class="btn-danger solid" id="confirmResetBtn" disabled>Confirm Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const LEVEL_STEP = 250;
+    const MOODS = [
+      { id: 1, emoji: '😣', label: 'Rough' },
+      { id: 2, emoji: '😕', label: 'Low' },
+      { id: 3, emoji: '😐', label: 'Okay' },
+      { id: 4, emoji: '🙂', label: 'Good' },
+      { id: 5, emoji: '😄', label: 'Great' }
+    ];
+    const QUOTES = [
+      "Small daily steps stack into big lifelong momentum.",
+      "You showed up today—that's what builds real consistency.",
+      "Keep it simple: log what matters and move forward."
+    ];
+
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const dateOffset = (days = 0) => {
+      const dt = new Date();
+      dt.setHours(12, 0, 0, 0);
+      dt.setDate(dt.getDate() + days);
+      return dt.toISOString().slice(0, 10);
+    };
+    const todayKey = () => dateOffset(0);
+
+    function loadStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('momentum_v13_store') || '{}');
+        return {
+          days: (raw.days && typeof raw.days === 'object') ? raw.days : {},
+          goals: Object.assign({ cad: 35, burn: 600, in: 2200, km: 30, kg: 78 }, raw.goals || {}),
+          times: Object.assign({ morning: '07:30', noon: '12:00', night: '21:00' }, raw.times || {}),
+          garminKey: raw.garminKey || '',
+          theme: raw.theme === 'light' ? 'light' : 'dark'
+        };
+      } catch (e) {
+        return {
+          days: {},
+          goals: { cad: 35, burn: 600, in: 2200, km: 30, kg: 78 },
+          times: { morning: '07:30', noon: '12:00', night: '21:00' },
+          garminKey: '',
+          theme: 'dark'
+        };
+      }
+    }
+
+    let store = loadStore();
+    function saveStore() {
+      try { localStorage.setItem('momentum_v13_store', JSON.stringify(store)); } catch (e) {}
+    }
+
+    function getDay(key = todayKey()) {
+      if (!store.days[key]) {
+        store.days[key] = {
+          morningMood: 4, morningHappy: 7, morningBother: '', grats: ['', '', ''], plans: [],
+          morningDone: false, noonDone: false, noonNote: '',
+          nightMood: 4, nightHappy: 7, nightBother: '', nightGood: '', whyNot: '', nightDone: false,
+          freeJournal: '', journalDone: false,
+          calBurn: 0, calIn: 0, km: 0,
+          cad: 0, zeroSpendLocked: false,
+          pushups: 0, focusMin: 0, discDone: false, bonusXp: 0,
+          summary: ''
+        };
+      }
+      return store.days[key];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('xpToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function hasAllFourCheckins(d) {
+      return !!(d.morningDone && d.noonDone && d.nightDone && d.journalDone && d.freeJournal && d.freeJournal.trim());
+    }
+
+    function calcDayXP(d) {
+      if (!d) return 0;
+      let xp = Number(d.bonusXp || 0);
+      if (d.morningDone) xp += 30;
+      if (d.noonDone) xp += 15;
+      if (d.nightDone) xp += 30;
+      if (d.journalDone && d.freeJournal && d.freeJournal.trim()) xp += 10;
+      if (hasAllFourCheckins(d)) xp += 40;
+      if (d.zeroSpendLocked && Number(d.cad || 0) === 0) xp += 65;
+      xp += (d.plans || []).filter((p) => p.done).length * 10;
+      const burnGoal = Number(store.goals.burn) || 600;
+      xp += Math.round(Math.min(1, Number(d.calBurn || 0) / burnGoal) * 25);
+      if (Number(d.km || 0) > 0) xp += Math.min(80, Math.round(Number(d.km) * 10));
+      return xp;
+    }
+
+    function calcTotalXP() {
+      return Object.values(store.days).reduce((sum, d) => sum + calcDayXP(d), 0);
+    }
+
+    function calcLevel(totalXp) {
+      return Math.floor(totalXp / LEVEL_STEP) + 1;
+    }
+
+    let prevLevel = calcLevel(calcTotalXP());
+    function notifyXp(msg) {
+      const nowLvl = calcLevel(calcTotalXP());
+      if (nowLvl > prevLevel) {
+        prevLevel = nowLvl;
+        showToast(`🎉 Level Up! Now Level ${nowLvl}!`);
+      } else if (msg) {
+        showToast(msg);
+      }
+    }
+
+    function calcStreak() {
+      let s = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = store.days[dateOffset(-i)];
+        if (d && calcDayXP(d) > 0) s++;
+        else if (i > 0) break;
+      }
+      return s;
+    }
+
+    function calcSpendStreak() {
+      let s = 0;
+      const limit = Number(store.goals.cad) || 35;
+      for (let i = 0; i < 365; i++) {
+        const d = store.days[dateOffset(-i)];
+        if (d && (d.zeroSpendLocked || (Number(d.cad || 0) > 0 && Number(d.cad) <= limit))) s++;
+        else if (i > 0) break;
+      }
+      return s;
+    }
+
+    function getWeeklyKm() {
+      let sum = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = store.days[dateOffset(-i)];
+        if (d) sum += Number(d.km || 0);
+      }
+      return sum;
+    }
+
+    function smoothPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+      let path = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        path += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      return path;
+    }
+
+    function renderSpendGraph() {
+      const svg = document.getElementById('spendChartSvg');
+      if (!svg) return;
+      const vals = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = store.days[dateOffset(-i)];
+        vals.push(d ? Number(d.cad || 0) : 0);
+      }
+      const maxVal = Math.max(Number(store.goals.cad) || 35, ...vals, 10);
+      const w = 360, h = 140, pad = 14;
+      const coords = vals.map((v, i) => ({
+        x: pad + (i / 6) * (w - pad * 2),
+        y: h - pad - (v / maxVal) * (h - pad * 2)
+      }));
+      const line = smoothPath(coords);
+      const area = `${line} L ${coords[coords.length - 1].x.toFixed(1)} ${(h - pad).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(h - pad).toFixed(1)} Z`;
+      const sum7 = vals.reduce((a, b) => a + b, 0);
+      svg.innerHTML = `
+        <defs><linearGradient id="spG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/></linearGradient></defs>
+        <path d="${area}" fill="url(#spG)"/>
+        <path d="${line}" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+        ${coords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#fbbf24"/>`).join('')}
+      `;
+      document.getElementById('spendGraphSummary').textContent = `Last 7 days total: $${sum7.toFixed(0)} CAD (Avg $${(sum7 / 7).toFixed(0)}/day)`;
+    }
+
+    function renderAll() {
+      const d = getDay();
+      const totalXp = calcTotalXP();
+      const lvl = calcLevel(totalXp);
+      const inLvl = totalXp % LEVEL_STEP;
+      const todayXp = calcDayXP(d);
+      const wKm = getWeeklyKm();
+
+      document.getElementById('levelNum').textContent = lvl;
+      document.getElementById('levelXpText').textContent = `${inLvl} / ${LEVEL_STEP} XP`;
+      document.getElementById('lifetimeXpText').textContent = `${totalXp.toLocaleString()} Total XP`;
+      document.getElementById('levelArc').style.strokeDashoffset = (527.79 * (1 - inLvl / LEVEL_STEP)).toFixed(2);
+      document.getElementById('streakNum').textContent = `🔥 ${calcStreak()}d`;
+      document.getElementById('todayXpNum').textContent = `+${todayXp} XP`;
+      document.getElementById('topWeeklyKm').textContent = `${wKm.toFixed(1)} km`;
+
+      const burnGoal = Number(store.goals.burn) || 600;
+      const burnP = Math.round((Number(d.calBurn || 0) / burnGoal) * 100);
+      document.getElementById('burnPct').textContent = `${burnP}% Burned`;
+      document.getElementById('burnNums').textContent = `${Number(d.calBurn || 0)} / ${burnGoal} kcal`;
+      document.getElementById('burnArc').style.strokeDashoffset = (238.8 * (1 - Math.min(1, burnP / 100))).toFixed(2);
+
+      const inGoal = Number(store.goals.in) || 2200;
+      const inP = Math.round((Number(d.calIn || 0) / inGoal) * 100);
+      document.getElementById('inPct').textContent = `${inP}% Cal In`;
+      document.getElementById('inNums').textContent = `${Number(d.calIn || 0)} / ${inGoal} kcal`;
+      document.getElementById('inArc').style.strokeDashoffset = (238.8 * (1 - Math.min(1, inP / 100))).toFixed(2);
+
+      const kmGoal = Number(store.goals.km) || 30;
+      document.getElementById('kmTodayWeight').textContent = `🏃 ${Number(d.km || 0).toFixed(1)} km today • ${Number(store.goals.kg || 78).toFixed(1)} kg`;
+      document.getElementById('kmLabel').textContent = `${wKm.toFixed(1)} / ${kmGoal} km`;
+      document.getElementById('kmFill').style.width = `${Math.min(100, (wKm / kmGoal) * 100)}%`;
+
+      const limit = Number(store.goals.cad) || 35;
+      const spent = Number(d.cad || 0);
+      const spendP = Math.round((spent / limit) * 100);
+      document.getElementById('spendStreakBadge').textContent = `🔥 ${calcSpendStreak()}d`;
+      if (d.zeroSpendLocked && spent === 0) {
+        document.getElementById('cadNote').textContent = `Zero-Spend locked ✓ • $0 / $${limit} CAD`;
+        document.getElementById('cadPctText').textContent = 'Spendless';
+        document.getElementById('cadBar').style.width = '100%';
+        document.getElementById('cadBar').style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+      } else {
+        document.getElementById('cadNote').textContent = `$${spent.toFixed(0)} CAD / $${limit} CAD limit`;
+        document.getElementById('cadPctText').textContent = `${spendP}%`;
+        document.getElementById('cadBar').style.width = `${Math.min(100, spendP)}%`;
+        document.getElementById('cadBar').style.background = spent > limit
+          ? 'linear-gradient(90deg, #e11d48, #fb7185)'
+          : 'linear-gradient(90deg, #f59e0b, #fde68a)';
+      }
+
+      document.getElementById('quickBoostSummary').textContent = `${Number(d.pushups || 0)} push-ups • ${Number(d.focusMin || 0)}m focus`;
+      if (!document.getElementById('spendGraphPanel').classList.contains('hidden')) renderSpendGraph();
+    }
+
+    function renderMoods(id, val, setter) {
+      const box = document.getElementById(id);
+      box.innerHTML = '';
+      MOODS.forEach((m) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mood-btn' + (val === m.id ? ' active' : '');
+        b.innerHTML = `<span class="emoji">${m.emoji}</span><span>${m.label}</span>`;
+        b.onclick = () => { setter(m.id); saveStore(); renderMoods(id, m.id, setter); };
+        box.appendChild(b);
+      });
+    }
+
+    function renderNightPlans() {
+      const d = getDay();
+      const box = document.getElementById('nightPlanList');
+      box.innerHTML = '';
+      if (!d.plans || !d.plans.length) {
+        box.innerHTML = `<p class="note-tiny">No items added for today yet.</p>`;
+        document.getElementById('whyNotWrap').classList.add('hidden');
+        return;
+      }
+      let anyUndone = false;
+      d.plans.forEach((p) => {
+        if (!p.done) anyUndone = true;
+        const row = document.createElement('div');
+        row.className = 'plan-item' + (p.done ? ' done' : '');
+        row.innerHTML = `<span class="plan-text">${esc(p.text)}</span><button type="button" class="status-pill">${p.done ? 'Done ✓' : 'Not yet'}</button>`;
+        row.querySelector('button').onclick = () => {
+          p.done = !p.done;
+          saveStore();
+          renderNightPlans();
+          renderAll();
+          if (p.done) notifyXp('+10 XP!');
+        };
+        box.appendChild(row);
+      });
+      document.getElementById('whyNotWrap').classList.toggle('hidden', !anyUndone);
+    }
+
+    function buildSummary(d) {
+      const parts = [];
+      if (d.nightDone) parts.push('Day wrapped');
+      else if (d.morningDone) parts.push('Morning logged');
+      if (d.pushups > 0) parts.push(`${d.pushups} push-ups`);
+      if (d.zeroSpendLocked && Number(d.cad || 0) === 0) parts.push('Zero-Spend ✓');
+      else if (d.cad > 0) parts.push(`$${Number(d.cad).toFixed(0)} CAD`);
+      if (d.freeJournal && d.freeJournal.trim()) parts.push('Journal note');
+      return parts.join(' • ') || 'Activity logged';
+    }
+
+    // Navigation (Today / Trends / Journal / Setup)
+    function switchView(viewName) {
+      ['today', 'trends', 'summaries', 'settings'].forEach((v) => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== viewName);
+      });
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      if (viewName === 'trends') renderTrendChart();
+      if (viewName === 'summaries') renderSummaries();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.onclick = () => switchView(btn.dataset.view);
+    });
+    document.getElementById('notifBtn').onclick = () => switchView('settings');
+
+    // Theme
+    document.documentElement.setAttribute('data-theme', store.theme || 'dark');
+    document.getElementById('themeBtn').onclick = () => {
+      store.theme = store.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', store.theme);
+      saveStore();
+    };
+
+    // Quick XP & Fitness & CAD buttons
+    document.getElementById('btnPushups').onclick = () => {
+      const d = getDay();
+      d.pushups = Number(d.pushups || 0) + 10;
+      d.bonusXp = Number(d.bonusXp || 0) + 15;
+      d.summary = buildSummary(d);
+      saveStore(); renderAll();
+      notifyXp(`💪 10 Push-ups (${d.pushups} today) • +15 XP`);
+    };
+    document.getElementById('btnMentFocus').onclick = () => {
+      const d = getDay();
+      d.focusMin = Number(d.focusMin || 0) + 15;
+      d.bonusXp = Number(d.bonusXp || 0) + 25;
+      saveStore(); renderAll();
+      notifyXp('🧠 +15m Focus • +25 XP');
+    };
+    document.getElementById('btnDiscHold').onclick = () => {
+      const d = getDay();
+      d.discDone = true;
+      d.bonusXp = Number(d.bonusXp || 0) + 30;
+      saveStore(); renderAll();
+      notifyXp('🔥 Day Held • +30 XP');
+    };
+    document.getElementById('btnHardPush').onclick = () => {
+      const d = getDay();
+      d.bonusXp = Number(d.bonusXp || 0) + 20;
+      saveStore(); renderAll();
+      notifyXp('⚡ Hard Push • +20 XP');
+    };
+
+    document.getElementById('quickKm5').onclick = () => {
+      const d = getDay();
+      d.km = Number((Number(d.km || 0) + 5).toFixed(1));
+      saveStore(); renderAll();
+      notifyXp('+5 km • +50 XP');
+    };
+    document.getElementById('quickBurn200').onclick = () => {
+      const d = getDay();
+      const before = calcDayXP(d);
+      d.calBurn = Number(d.calBurn || 0) + 200;
+      saveStore(); renderAll();
+      const gain = calcDayXP(d) - before;
+      notifyXp(gain > 0 ? `+200 kcal burned • +${gain} XP` : '+200 kcal burned');
+    };
+    document.getElementById('quickLogKg').onclick = () => {
+      const ans = prompt('Weight (kg):', String(store.goals.kg || 78));
+      if (ans === null) return;
+      const val = parseFloat(ans);
+      if (isNaN(val) || val <= 0) return;
+      store.goals.kg = Number(val.toFixed(1));
+      getDay().bonusXp = Number(getDay().bonusXp || 0) + 15;
+      saveStore(); renderAll();
+      notifyXp(`Weight ${store.goals.kg} kg • +15 XP`);
+    };
+
+    function addSpend(amt) {
+      const d = getDay();
+      d.cad = Number((Number(d.cad || 0) + amt).toFixed(2));
+      d.zeroSpendLocked = false;
+      d.summary = buildSummary(d);
+      saveStore(); renderAll();
+      showToast(`+$${amt} CAD logged`);
+    }
+    document.getElementById('btnZeroSpend').onclick = () => {
+      const d = getDay();
+      if (Number(d.cad || 0) > 0) { showToast('Already spent today'); return; }
+      if (d.zeroSpendLocked) { showToast('Zero-Spend already locked'); return; }
+      d.zeroSpendLocked = true;
+      d.summary = buildSummary(d);
+      saveStore(); renderAll();
+      notifyXp('Zero-Spend Day • +65 XP');
+    };
+    document.getElementById('btnSpend5').onclick = () => addSpend(5);
+    document.getElementById('btnSpend15').onclick = () => addSpend(15);
+    document.getElementById('btnSpendCustom').onclick = () => {
+      const ans = prompt('Amount (CAD):', '10');
+      if (ans === null) return;
+      const val = parseFloat(ans);
+      if (isNaN(val) || val <= 0) return;
+      addSpend(val);
+    };
+
+    document.getElementById('spendToggle').onclick = () => {
+      const panel = document.getElementById('spendGraphPanel');
+      const open = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !open);
+      document.getElementById('spendStatusTag').textContent = open ? 'Hide graph ▴' : 'Tap for graph ▾';
+      if (open) renderSpendGraph();
+    };
+
+    // Collapsible Check-in Tabs
+    let activeTab = null;
+    document.querySelectorAll('.flow-tab').forEach((btn) => {
+      btn.onclick = () => {
+        const t = btn.dataset.tab;
+        activeTab = (activeTab === t) ? null : t;
+        document.querySelectorAll('.flow-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
+        ['morning', 'noon', 'night', 'journal'].forEach((name) => {
+          document.getElementById('tab-' + name).classList.toggle('hidden', name !== activeTab);
+        });
+        document.getElementById('checkinHint').textContent = activeTab ? 'Tap again to minimize' : 'Tap one to open';
+      };
+    });
+
+    document.getElementById('saveMorningBtn').onclick = () => {
+      const d = getDay();
+      const first = !d.morningDone;
+      d.morningBother = document.getElementById('morningBother').value.trim();
+      d.grats = ['grat1', 'grat2', 'grat3'].map((id) => document.getElementById(id).value.trim()).filter(Boolean);
+      const prevDone = {};
+      (d.plans || []).forEach((p) => { prevDone[p.text] = p.done; });
+      d.plans = [1, 2, 3, 4, 5].map((i) => document.getElementById('plan' + i).value.trim()).filter(Boolean).map((text) => ({ text, done: !!prevDone[text] }));
+      d.morningDone = true;
+      d.summary = buildSummary(d);
+      saveStore();
+      const box = document.getElementById('inspireBox');
+      box.textContent = '✨ ' + QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      box.classList.add('show');
+      renderNightPlans();
+      renderAll();
+      notifyXp(first ? 'Morning logged • +30 XP' : 'Morning already logged today');
+    };
+
+    document.getElementById('saveNoonBtn').onclick = () => {
+      const d = getDay();
+      const first = !d.noonDone;
+      d.noonNote = document.getElementById('noonNote').value.trim();
+      d.noonDone = true;
+      d.summary = buildSummary(d);
+      saveStore(); renderAll();
+      notifyXp(first ? 'Noon logged • +15 XP' : 'Noon already logged today');
+    };
+
+    document.getElementById('saveNightBtn').onclick = () => {
+      const d = getDay();
+      const first = !d.nightDone;
+      d.nightBother = document.getElementById('nightBother').value.trim();
+      d.nightGood = document.getElementById('nightGood').value.trim();
+      d.whyNot = document.getElementById('nightWhyNot').value.trim();
+      d.nightDone = true;
+      d.summary = buildSummary(d);
+      saveStore(); renderAll();
+      notifyXp(first ? 'Night logged • +30 XP' : 'Night already logged today');
+    };
+
+    document.getElementById('saveJournalBtn').onclick = () => {
+      const d = getDay();
+      const txt = document.getElementById('freeJournal').value.trim();
+      const first = !d.journalDone && txt.length > 0;
+      d.freeJournal = txt;
+      d.journalDone = txt.length > 0;
+      d.summary = buildSummary(d);
+      saveStore(store); renderAll();
+      notifyXp(first ? 'Journal logged • +10 XP' : 'Journal saved');
+    };
+
+    // Health Modal
+    const healthModal = document.getElementById('healthModal');
+    function openHealthModal(title) {
+      const d = getDay();
+      document.getElementById('healthModalTitle').textContent = title || 'Log Calories & Distance';
+      document.getElementById('inputBurn').value = d.calBurn || '';
+      document.getElementById('inputIn').value = d.calIn || '';
+      document.getElementById('inputKm').value = d.km || '';
+      document.getElementById('inputKg').value = store.goals.kg || '';
+      healthModal.classList.add('open');
+    }
+    document.getElementById('editHealthBtn').onclick = () => openHealthModal('Edit Calories, km & kg');
+    async function syncFromGarminFunction() {
+      const key = (store.garminKey || '').trim();
+      showToast('⌚ Syncing Garmin...');
+      try {
+        const res = await fetch('/.netlify/functions/garmin', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(key ? { 'x-garmin-key': key } : {})
+          },
+          body: JSON.stringify({ date: todayKey(), apiKey: key })
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          const d = getDay();
+          const before = calcDayXP(d);
+          if (data.calBurn !== null && data.calBurn !== undefined) d.calBurn = Number(data.calBurn);
+          if (data.calIn !== null && data.calIn !== undefined) d.calIn = Number(data.calIn);
+          if (data.km !== null && data.km !== undefined && data.km > 0) d.km = Number(data.km);
+          if (data.kg !== null && data.kg !== undefined && data.kg > 0) store.goals.kg = Number(data.kg);
+          saveStore();
+          renderAll();
+          const gain = calcDayXP(d) - before;
+          notifyXp(gain > 0 ? `⌚ Garmin synced • +${gain} XP` : '⌚ Garmin synced!');
+          return;
+        }
+        const errMsg = (data && data.error) ? data.error : 'Enter values manually';
+        openHealthModal(`⌚ ${errMsg}`);
+      } catch (e) {
+        openHealthModal('⌚ Offline or local — enter Garmin values');
+      }
+    }
+    document.getElementById('quickGarminBtn').onclick = syncFromGarminFunction;
+    document.getElementById('pieBurnCard').onclick = () => openHealthModal('Log Calories Out');
+    document.getElementById('pieInCard').onclick = () => openHealthModal('Log Calories In');
+    document.getElementById('kmBarCard').onclick = () => openHealthModal('Log Distance & Weight');
+    document.getElementById('closeHealthBtn').onclick = () => healthModal.classList.remove('open');
+    document.getElementById('saveHealthBtn').onclick = () => {
+      const d = getDay();
+      const before = calcDayXP(d);
+      if (document.getElementById('inputBurn').value !== '') d.calBurn = Number(document.getElementById('inputBurn').value) || 0;
+      if (document.getElementById('inputIn').value !== '') d.calIn = Number(document.getElementById('inputIn').value) || 0;
+      if (document.getElementById('inputKm').value !== '') d.km = Number(document.getElementById('inputKm').value) || 0;
+      if (document.getElementById('inputKg').value !== '' && Number(document.getElementById('inputKg').value) > 0) {
+        store.goals.kg = Number(Number(document.getElementById('inputKg').value).toFixed(1));
+      }
+      saveStore(); renderAll();
+      healthModal.classList.remove('open');
+      const gain = calcDayXP(d) - before;
+      notifyXp(gain > 0 ? `Saved • +${gain} XP` : 'Saved');
+    };
+
+    // Trends
+    let trendDays = 7, trendMetric = 'xp';
+    function renderTrendChart() {
+      const svg = document.getElementById('trendSvg');
+      const vals = [];
+      for (let i = trendDays - 1; i >= 0; i--) {
+        const rec = store.days[dateOffset(-i)];
+        let v = 0;
+        if (rec) {
+          if (trendMetric === 'xp') v = calcDayXP(rec);
+          if (trendMetric === 'cad') v = Number(rec.cad || 0);
+          if (trendMetric === 'pushups') v = Number(rec.pushups || 0);
+          if (trendMetric === 'happiness') v = (Number(rec.morningHappy || 7) + Number(rec.nightHappy || 7)) / 2;
+          if (trendMetric === 'km') v = Number(rec.km || 0);
+        }
+        vals.push(v);
+      }
+      const maxVal = Math.max(trendMetric === 'happiness' ? 10 : (trendMetric === 'km' ? 10 : (trendMetric === 'cad' ? (store.goals.cad || 35) : 100)), ...vals);
+      const w = 360, h = 150, pad = 16;
+      const coords = vals.map((v, i) => ({
+        x: pad + (i / Math.max(1, vals.length - 1)) * (w - pad * 2),
+        y: h - pad - (v / (maxVal || 1)) * (h - pad * 2)
+      }));
+      const line = smoothPath(coords);
+      const area = `${line} L ${coords[coords.length - 1].x.toFixed(1)} ${(h - pad).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(h - pad).toFixed(1)} Z`;
+      const col = trendMetric === 'cad' ? '#fbbf24' : '#34d399';
+      svg.innerHTML = `<defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.34"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#trG)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+      document.getElementById('chartStartLabel').textContent = `${trendDays} days ago`;
+      document.getElementById('chartAvgLabel').textContent = `Avg: ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}`;
+    }
+    document.getElementById('range7').onclick = (e) => { trendDays = 7; e.target.classList.add('active'); document.getElementById('range30').classList.remove('active'); renderTrendChart(); };
+    document.getElementById('range30').onclick = (e) => { trendDays = 30; e.target.classList.add('active'); document.getElementById('range7').classList.remove('active'); renderTrendChart(); };
+    document.querySelectorAll('[data-metric]').forEach((b) => {
+      b.onclick = () => { document.querySelectorAll('[data-metric]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); trendMetric = b.dataset.metric; renderTrendChart(); };
+    });
+
+    // Journal History & Detail Modal
+    const journalModal = document.getElementById('journalModal');
+    document.getElementById('closeJournalBtn').onclick = () => journalModal.classList.remove('open');
+    function openDayDetail(k) {
+      const d = store.days[k];
+      if (!d) return;
+      document.getElementById('journalModalTitle').textContent = `${k} • +${calcDayXP(d)} XP`;
+      let html = '';
+      if (d.morningBother || (d.grats && d.grats.length)) {
+        html += `<div class="detail-block"><div class="detail-label">☀️ Morning</div>`;
+        if (d.morningBother) html += `<p class="detail-text">${esc(d.morningBother)}</p>`;
+        if (d.grats && d.grats.length) html += `<ul class="detail-list">${d.grats.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>`;
+        html += `</div>`;
+      }
+      if (d.noonNote) html += `<div class="detail-block"><div class="detail-label">🌤️ Noon</div><p class="detail-text">${esc(d.noonNote)}</p></div>`;
+      if (d.nightBother || d.nightGood || d.whyNot) {
+        html += `<div class="detail-block"><div class="detail-label">🌙 Night</div>`;
+        if (d.nightGood) html += `<p class="detail-text"><strong>Good:</strong> ${esc(d.nightGood)}</p>`;
+        if (d.nightBother) html += `<p class="detail-text"><strong>Bothered:</strong> ${esc(d.nightBother)}</p>`;
+        if (d.whyNot) html += `<p class="detail-text"><strong>Why not:</strong> ${esc(d.whyNot)}</p>`;
+        html += `</div>`;
+      }
+      if (d.freeJournal && d.freeJournal.trim()) {
+        html += `<div class="detail-block"><div class="detail-label">📝 Journal</div><p class="detail-text">${esc(d.freeJournal)}</p></div>`;
+      }
+      html += `<div class="detail-block"><div class="detail-label">⚡ Numbers</div><p class="detail-text">Push-ups: ${d.pushups || 0} • Burned: ${d.calBurn || 0} kcal • In: ${d.calIn || 0} kcal • Run: ${d.km || 0} km • CAD: $${Number(d.cad || 0).toFixed(0)}</p></div>`;
+      document.getElementById('journalModalBody').innerHTML = html;
+      journalModal.classList.add('open');
+    }
+
+    function renderSummaries() {
+      const box = document.getElementById('summariesList');
+      const list = Object.entries(store.days).filter(([, d]) => calcDayXP(d) > 0 || d.cad > 0 || d.summary).sort((a, b) => b[0].localeCompare(a[0]));
+      document.getElementById('summaryCount').textContent = `${list.length} day${list.length === 1 ? '' : 's'}`;
+      if (!list.length) { box.innerHTML = `<p class="note-tiny">No logs yet.</p>`; return; }
+      box.innerHTML = '';
+      list.forEach(([k, d]) => {
+        const card = document.createElement('div');
+        card.className = 'summary-item';
+        card.innerHTML = `<div class="summary-head"><span>${esc(k)}</span><span class="summary-xp">+${calcDayXP(d)} XP</span></div><p class="summary-body">${esc(d.summary || buildSummary(d))}</p><span class="summary-tap">Tap to view ›</span>`;
+        card.onclick = () => openDayDetail(k);
+        box.appendChild(card);
+      });
+    }
+
+    // Settings & Notifications & Reset
+    document.getElementById('timeMorning').value = store.times.morning;
+    document.getElementById('timeNoon').value = store.times.noon;
+    document.getElementById('timeNight').value = store.times.night;
+    document.getElementById('goalCad').value = store.goals.cad;
+    document.getElementById('goalBurn').value = store.goals.burn;
+    document.getElementById('goalIn').value = store.goals.in;
+    document.getElementById('goalKm').value = store.goals.km;
+    document.getElementById('userKg').value = store.goals.kg;
+    document.getElementById('garminApiKey').value = store.garminKey || '';
+
+    document.getElementById('saveGoalsBtn').onclick = () => {
+      store.goals.cad = Math.max(1, Number(document.getElementById('goalCad').value || 35));
+      store.goals.burn = Math.max(1, Number(document.getElementById('goalBurn').value || 600));
+      store.goals.in = Math.max(1, Number(document.getElementById('goalIn').value || 2200));
+      store.goals.km = Math.max(1, Number(document.getElementById('goalKm').value || 30));
+      store.goals.kg = Number(document.getElementById('userKg').value || 78);
+      saveStore(); renderAll();
+      showToast('Goals saved');
+    };
+
+    document.getElementById('testGarminSyncBtn').onclick = syncFromGarminFunction;
+    document.getElementById('saveGarminBtn').onclick = () => {
+      store.garminKey = document.getElementById('garminApiKey').value.trim();
+      saveStore();
+      showToast('Garmin key saved');
+    };
+
+    document.getElementById('enableNotifBtn').onclick = async () => {
+      store.times.morning = document.getElementById('timeMorning').value;
+      store.times.noon = document.getElementById('timeNoon').value;
+      store.times.night = document.getElementById('timeNight').value;
+      saveStore();
+      if (!('Notification' in window)) { document.getElementById('notifStatus').textContent = 'Alerts unsupported in this browser.'; return; }
+      const perm = await Notification.requestPermission();
+      document.getElementById('notifStatus').textContent = perm === 'granted' ? 'Alerts enabled!' : 'Permission denied.';
+    };
+    document.getElementById('testNotifBtn').onclick = () => {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Momentum', { body: 'Test alert — keep stacking XP!' });
+      } else {
+        showToast('Test alert: keep stacking XP!');
+      }
+    };
+
+    const resetModal = document.getElementById('resetModal');
+    const resetInput = document.getElementById('resetConfirmInput');
+    const confirmReset = document.getElementById('confirmResetBtn');
+    document.getElementById('openResetModalBtn').onclick = () => {
+      resetInput.value = '';
+      confirmReset.disabled = true;
+      resetModal.classList.add('open');
+    };
+    document.getElementById('closeResetBtn').onclick = () => resetModal.classList.remove('open');
+    resetInput.oninput = () => { confirmReset.disabled = resetInput.value.trim().toUpperCase() !== 'RESET'; };
+    confirmReset.onclick = () => {
+      if (resetInput.value.trim().toUpperCase() !== 'RESET') return;
+      store.days = {};
+      prevLevel = 1;
+      saveStore();
+      renderAll();
+      renderSummaries();
+      renderTrendChart();
+      resetModal.classList.remove('open');
+      switchView('today');
+      showToast('Reset to Level 1');
+    };
+
+    document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+    const mh = document.getElementById('morningHappy');
+    mh.oninput = () => { getDay().morningHappy = Number(mh.value); document.getElementById('morningHappyVal').textContent = `${mh.value}/10`; saveStore(); };
+    const nh = document.getElementById('nightHappy');
+    nh.oninput = () => { getDay().nightHappy = Number(nh.value); document.getElementById('nightHappyVal').textContent = `${nh.value}/10`; saveStore(); };
+
+    renderMoods('morningMoodRow', getDay().morningMood, (v) => { getDay().morningMood = v; });
+    renderMoods('nightMoodRow', getDay().nightMood, (v) => { getDay().nightMood = v; });
+    renderNightPlans();
+    renderAll();
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
